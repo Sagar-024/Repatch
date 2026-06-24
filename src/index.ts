@@ -8,6 +8,7 @@ import { buildImage, runInContainer } from "./sandbox/docker.js";
 import { createProvider, getDefaultModel, getToolsForLLM, ToolCall, LLMMessage } from "./inference/provider.js";
 import { getTool } from "./tools/registry.js";
 import { logger } from "./utils/logger.js";
+import { validateUserInput } from "./utils/sanitize.js";
 import * as path from "path";
 import * as fs from "fs";
 
@@ -283,7 +284,8 @@ program
   .option("-t, --target <dir>", "Target directory for cloning", ".repatch-temp")
   .option("-h, --hint <text>", "Provide a hint to steer the agent")
   .option("--local", "Run commands locally instead of in Docker")
-  .action(async (repoUrl: string, options: { issue?: string; model: string; target: string; hint?: string; local?: boolean }) => {
+  .option("--resume", "Resume from last checkpoint in .repatch/state.json")
+    .action(async (repoUrl: string, options: { issue?: string; model: string; target: string; hint?: string; local?: boolean; resume?: boolean }) => {
     logger.info(`Repatch: Autonomous Bug Reproduction`);
     const { Orchestrator } = await import("./orchestrator/machine.js");
     const { createInitialState } = await import("./orchestrator/state.js");
@@ -320,8 +322,36 @@ program
     }
 
     const issueText = options.issue || "Fix the bug described in the repository";
-    const initialState = createInitialState(repoUrl, "", issueText, workingDir, options.hint);
+    
+    const issueValidation = validateUserInput(issueText);
+    if (!issueValidation.valid) {
+      logger.fail(`Invalid issue text: ${issueValidation.error}`);
+      process.exit(1);
+    }
+    
+    if (options.hint) {
+      const hintValidation = validateUserInput(options.hint);
+      if (!hintValidation.valid) {
+        logger.fail(`Invalid hint: ${hintValidation.error}`);
+        process.exit(1);
+      }
+    }
+    
+    let initialState = createInitialState(repoUrl, "", issueText, workingDir, options.hint);
     const orchestrator = new Orchestrator(options.model, { isLocal: options.local });
+    
+    if (options.resume) {
+      const { PersistenceMiddleware } = await import("./orchestrator/middleware/persistence.js");
+      const persistence = new PersistenceMiddleware(workingDir);
+      const savedState = persistence.load();
+      if (savedState) {
+        logger.info(`Resuming from step: ${savedState.currentStep}`);
+        initialState = { ...initialState, ...savedState };
+      } else {
+        logger.fail("No checkpoint found to resume from. Run without --resume to start fresh.");
+        process.exit(1);
+      }
+    }
     
     let state = initialState;
     const stepsToRun = ["UNDERSTAND", "EXPLORE", "REPRODUCE"];
@@ -340,7 +370,8 @@ program
   .option("-t, --target <dir>", "Target directory for cloning", ".repatch-temp")
   .option("-h, --hint <text>", "Provide a hint to steer the agent")
   .option("--local", "Run commands locally instead of in Docker")
-  .action(async (repoUrl: string, options: { issue?: string; model: string; target: string; hint?: string; local?: boolean }) => {
+  .option("--resume", "Resume from last checkpoint in .repatch/state.json")
+  .action(async (repoUrl: string, options: { issue?: string; model: string; target: string; hint?: string; local?: boolean; resume?: boolean }) => {
     logger.info(`Repatch: Autonomous PR Fixer`);
     const { Orchestrator } = await import("./orchestrator/machine.js");
     const { createInitialState } = await import("./orchestrator/state.js");
@@ -396,9 +427,94 @@ program
       }
     }
 
-    const initialState = createInitialState(repoUrl, issueUrl, issueText, workingDir, options.hint);
+    const issueValidation = validateUserInput(issueText);
+    if (!issueValidation.valid) {
+      logger.fail(`Invalid issue text: ${issueValidation.error}`);
+      process.exit(1);
+    }
+    
+    if (options.hint) {
+      const hintValidation = validateUserInput(options.hint);
+      if (!hintValidation.valid) {
+        logger.fail(`Invalid hint: ${hintValidation.error}`);
+        process.exit(1);
+      }
+    }
+
+    let initialState = createInitialState(repoUrl, issueUrl, issueText, workingDir, options.hint);
     const orchestrator = new Orchestrator(options.model, { isLocal: options.local });
+    
+    if (options.resume) {
+      const { PersistenceMiddleware } = await import("./orchestrator/middleware/persistence.js");
+      const persistence = new PersistenceMiddleware(workingDir);
+      const savedState = persistence.load();
+      if (savedState) {
+        logger.info(`Resuming from step: ${savedState.currentStep}`);
+        initialState = { ...initialState, ...savedState };
+      } else {
+        logger.fail("No checkpoint found to resume from. Run without --resume to start fresh.");
+        process.exit(1);
+      }
+    }
+    
     await orchestrator.run(initialState);
+  });
+
+program
+  .command("resume <repo-url>")
+  .description("Resume a previous run from checkpoint (alias for fix --resume)")
+  .option("-m, --model <model>", "AI model to use", getDefaultModel())
+  .option("-t, --target <dir>", "Target directory for cloning", ".repatch-temp")
+  .option("--local", "Run commands locally instead of in Docker")
+  .action(async (repoUrl: string, options: { model: string; target: string; local?: boolean }) => {
+    logger.info(`Repatch: Resuming from checkpoint`);
+    const { Orchestrator } = await import("./orchestrator/machine.js");
+    const { createInitialState } = await import("./orchestrator/state.js");
+    const { PersistenceMiddleware } = await import("./orchestrator/middleware/persistence.js");
+
+    const targetDir = path.resolve(process.cwd(), options.target);
+    const inputPath = path.resolve(repoUrl);
+    const isLocalPath = fs.existsSync(inputPath);
+
+    try {
+      if (!isLocalPath) {
+        logger.start(`Cloning repository...`);
+        await cloneRepo(repoUrl, targetDir);
+        logger.succeed(`Repository cloned.`);
+      }
+    } catch (error) {
+      logger.fail(`Repository access failed: ${error}`);
+      process.exit(1);
+    }
+
+    const workingDir = isLocalPath ? inputPath : targetDir;
+    
+    if (!options.local) {
+      try {
+        logger.start(`Generating sandbox environment...`);
+        const { generateDockerfile } = await import("./sandbox/nixpacks.js");
+        const { buildImage } = await import("./sandbox/docker.js");
+        const dockerfile = await generateDockerfile(workingDir);
+        await buildImage(dockerfile, "repatch-sandbox:latest");
+        logger.succeed(`Sandbox built.`);
+      } catch (error) {
+        logger.fail(`Sandbox build failed: ${error}`);
+        process.exit(1);
+      }
+    }
+
+    const persistence = new PersistenceMiddleware(workingDir);
+    const savedState = persistence.load();
+    if (!savedState) {
+      logger.fail("No checkpoint found to resume from.");
+      process.exit(1);
+    }
+
+    logger.info(`Resuming from step: ${savedState.currentStep}`);
+    const initialState = createInitialState(savedState.repoUrl, savedState.issueUrl, savedState.issueText, workingDir);
+    const mergedState = { ...initialState, ...savedState };
+    const orchestrator = new Orchestrator(options.model, { isLocal: options.local });
+    await orchestrator.run(mergedState);
   });
 
 program

@@ -1,0 +1,102 @@
+# Repatch Current State Assessment
+This file is overwritten at the start of each loop cycle.
+
+---
+
+## 1. Architecture and System Design — [Functional]
+
+**Evidence:**
+- Clean separation: `orchestrator/` (state machine, steps), `inference/` (multi-provider), `sandbox/` (Docker+Nixpacks), `tools/` (registry), `adapters/` (git/GitHub)
+- State machine in `machine.ts` drives 7 steps: UNDERSTAND→EXPLORE→REPRODUCE→PLAN→EXECUTE→VERIFY→SUBMIT
+- Strategy pattern for steps — each step is a self-contained class with its own prompt and tool subset
+- Map of Truth (file tree) generated upfront to ground the LLM
+- Fuzzy surgical matching in ExecuteStep for resilient edits
+- Path traversal protection in tool execution
+
+**Structural Debt:**
+- No plugin/extension system for custom steps or tools
+- Orchestrator is a god object (handles tool execution, persistence, step routing)
+- Tight coupling: steps import provider directly, not via interface
+- No event bus or hook system for observability
+
+## 2. Core Agent Capabilities — [Functional]
+
+**Tool Use Reliability:** [Functional] — Parallel batching in EXPLORE, retry logic in provider, fuzzy matching fallback in EXECUTE. But: no structured tool call validation, no timeout per tool.
+
+**Memory:** [Functional] — Checkpoint resume implemented. `PersistenceMiddleware` saves state after each step; `--resume` flag on `fix`/`reproduce` and new `resume` command load checkpoint and continue from `savedState.currentStep`. Cross-session memory now works for single-repo runs.
+
+**Planning:** [Functional] — PlanStep reads visited files, produces JSON plan with root cause and line-level changes. Research gate forces EXPLORE if no files visited. But: plans are single-shot, no iterative refinement.
+
+**Autonomy:** [Functional] — Full loop runs without human intervention until SUBMIT (which has interactive review). Can backtrack: EXECUTE→PLAN on failure, VERIFY→PLAN on lint fail. But: max 20 steps hardcoded, no dynamic budget.
+
+**Error Recovery:** [Functional] — Try/catch in transition, error logs in state, backtrack on lint/test failure. But: no exponential backoff for LLM errors, no circuit breaker.
+
+## 3. Code Quality and Production Readiness — [Functional]
+
+**Tests:** 71 tests, 70 passing. 1 failure (MimoProvider test requires API key). Coverage unknown.
+
+**Types:** Strong TypeScript throughout. Zod schemas for config. `any` used in tool handlers and some mocks.
+
+**Error Handling:** Consistent try/catch with error logging. But: some silent failures (e.g., JSON parse in UNDERSTAND falls back silently).
+
+**Dead Code:** `review-agent.ts` (25KB) appears unused by main CLI. `simulate_review.ts` in tests.
+
+**Patterns:** Inconsistent — some steps use `console.log`, others use `logger`. Mix of `import` and `await import().
+
+## 4. User-Facing Features — [Functional]
+
+**Working:** `repatch fix <url> -i "issue"`, `repatch reproduce`, `repatch verify`, `repatch explore`, `repatch check`, `repatch configure`, `repatch pr <url> --fix`
+
+**Missing (High Value):**
+- **Cost/token tracking** — no budget, no visibility
+- **Parallel multi-issue** — single issue per run
+- **Local-only mode improvements** — Docker fallback works but not seamless
+- **Issue triage from GitHub** — only single issue URL, no "fix all good-first-issues"
+
+## 5. Distribution and Packaging — [Functional]
+
+**Install:** `npm install -g .` works. Binary at `dist/index.js`.
+
+**Friction Points:**
+- Requires Docker for sandbox (fallback exists but less safe)
+- Requires API key for any LLM (Gemini CLI fallback only for gemini models)
+- No homebrew, scoop, curl\|bash, or standalone binary
+- No versioned releases or changelog automation
+
+## 6. Documentation and Onboarding — [Polished]
+
+**README:** Comprehensive — architecture, install, config, usage, limitations. Quickstart works.
+
+**Gaps:**
+- No architecture diagram (mermaid/excalidraw)
+- No API reference for extending tools/steps
+- No contributing guide
+- No troubleshooting guide
+
+## 7. Security and Guardrails — [Foundation]
+
+**Input Validation:** Path traversal check in `machine.ts:119-125`. But: no validation on repo URL, issue text, or LLM outputs.
+
+**Secrets:** `.repatch.yaml` template has empty keys. Config loader reads from env. But: keys logged in debug (OpenAIProvider logs body with auth header redacted, but MimoProvider logs full body on error).
+
+**Dependencies:** `npm audit` not run in CI. `dockerode` (CVE history). No SBOM.
+
+**Permission Boundaries:** Agent can run arbitrary commands in container, write any file in repo. No sandbox escape protection beyond Docker.
+
+**Prompt Injection:** No defenses. System prompts are static but user issue text flows directly into prompts.
+
+---
+
+## Priority Decision
+
+**Top Priority: Security — Prompt Injection & Secrets Logging**
+
+**Reasoning:**
+1. **Critical risk** — user issue text flows directly into system prompts with no sanitization; malicious issue could hijack agent behavior
+2. **Secrets exposure** — MimoProvider logs full request body on error (including API keys); OpenAIProvider redacts but pattern is inconsistent
+3. **No input validation** — repo URLs, issue text, LLM outputs not validated
+4. **Blocks enterprise adoption** — security audit would fail
+
+**Runner-up: Distribution** — standalone binary (pkg/sea) would help adoption; `npm install -g` works but requires Node.js + Docker
+
+**Runner-up: Cost Tracking** — token usage tracking per run would enable budget controls and cost visibility

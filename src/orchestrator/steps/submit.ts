@@ -6,6 +6,7 @@ import { BaseStep, StepDependencies, StepResult } from "./base.js";
 import { createProvider } from "../../inference/provider.js";
 import { createBranch, commitChanges, pushBranch, getDefaultBranch, setRemoteUrl, getModifiedFiles, getDiff, getDiffStat } from "../../adapters/git.js";
 import { createPullRequest, forkRepository } from "../../adapters/github.js";
+import { wrapUserData } from "../../utils/sanitize.js";
 
 export class SubmitStep implements BaseStep {
   readonly name: Step = "SUBMIT";
@@ -278,7 +279,7 @@ Respond with ONLY a JSON object:
     const systemPrompt = `You are a Senior Engineer performing a final review of modified files before committing them to a repository.
 
 ### CONTEXT:
-ISSUE: ${state.issueText}
+ISSUE: ${wrapUserData("USER_ISSUE", state.issueText)}
 PLAN: ${state.history.find(h => h.step === "PLAN")?.result || "No explicit plan"}
 
 ### CANDIDATE FILES:
@@ -360,7 +361,7 @@ Respond with ONLY the populated template markdown.`;
 Your goal is to provide a FACTUAL and CONCISE summary of the changes made, based ONLY on the actual git diff.
 
 ### INPUT DATA:
-1. ORIGINAL ISSUE: ${state.issueText}
+1. ORIGINAL ISSUE: ${wrapUserData("USER_ISSUE", state.issueText)}
 2. ORIGINAL PLAN: ${planEntry?.result || "No explicit plan"}
 3. ACTUAL GIT DIFF:
 \`\`\`diff

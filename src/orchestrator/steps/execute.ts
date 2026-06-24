@@ -4,6 +4,7 @@ import { createProvider, LLMMessage } from "../../inference/provider.js";
 import { getToolsForLLM } from "../../inference/provider.js";
 import * as fs from "fs";
 import * as path from "path";
+import { wrapUserData } from "../../utils/sanitize.js";
 
 export class ExecuteStep implements BaseStep {
   readonly name: Step = "EXECUTE";
@@ -72,7 +73,7 @@ export class ExecuteStep implements BaseStep {
 Before every tool call, you MUST provide a "monologue" explaining your hypothesis and your next action.
 
 ### CONTEXT:
-ISSUE: ${state.issueText}
+ISSUE: ${wrapUserData("USER_ISSUE", state.issueText)}
 PLAN: ${planEntry?.result || "No explicit plan"}${fileContext}
 
 ### EXECUTION:

@@ -1,6 +1,7 @@
 import { BaseStep, StepResult, StepDependencies } from "./base.js";
 import { AgentState } from "../state.js";
 import { createProvider, LLMMessage } from "../../inference/provider.js";
+import { sanitizeForPrompt, wrapUserData } from "../../utils/sanitize.js";
 
 export class UnderstandStep implements BaseStep {
   readonly name = "UNDERSTAND";
@@ -13,7 +14,7 @@ export class UnderstandStep implements BaseStep {
     const systemPrompt = `You are a Senior Software Engineer triaging a bug report.
 
 REPO: ${state.repoUrl}
-ISSUE: ${state.issueText}
+ISSUE: ${wrapUserData("USER_ISSUE", state.issueText)}
 
 MAP OF TRUTH (File Tree):
 ${state.fileTree || "Not available"}

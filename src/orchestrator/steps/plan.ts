@@ -3,6 +3,7 @@ import * as fs from "fs";
 import { AgentState, Step } from "../state.js";
 import { BaseStep, StepDependencies, StepResult } from "./base.js";
 import { createProvider, LLMMessage } from "../../inference/provider.js";
+import { sanitizeForPrompt, wrapUserData } from "../../utils/sanitize.js";
 
 export class PlanStep implements BaseStep {
   readonly name: Step = "PLAN";
@@ -37,8 +38,8 @@ export class PlanStep implements BaseStep {
 
     const systemPrompt = `You are a Senior Architect planning a surgical fix.
 
-ISSUE: ${state.issueText}
-HINT: ${state.hint || "None"}
+ISSUE: ${wrapUserData("USER_ISSUE", state.issueText)}
+HINT: ${state.hint ? wrapUserData("USER_HINT", state.hint) : "None"}
 
 MAP OF TRUTH (File Tree):
 ${state.fileTree || "Not available"}

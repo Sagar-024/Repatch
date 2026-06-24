@@ -2,6 +2,7 @@ import { BaseStep, StepResult, StepDependencies } from "./base.js";
 import { AgentState } from "../state.js";
 import { createProvider, getToolsForLLM, LLMMessage } from "../../inference/provider.js";
 import { extractKeywords } from "./utils.js";
+import { wrapUserData } from "../../utils/sanitize.js";
 
 export class ExploreStep implements BaseStep {
   readonly name = "EXPLORE";
@@ -16,7 +17,7 @@ export class ExploreStep implements BaseStep {
     const understandEntry = state.history.find(h => h.step === "UNDERSTAND");
     const keywords = understandEntry?.result ? extractKeywords(understandEntry.result) : [];
 
-    const hintSection = state.hint ? `\n### USER HINT:\nThe user has provided a hint: "${state.hint}". Prioritize exploring this area.\n` : "";
+    const hintSection = state.hint ? `\n### USER HINT:\nThe user has provided a hint: ${wrapUserData("USER_HINT", state.hint)}. Prioritize exploring this area.\n` : "";
 
     const systemPrompt = `You are exploring the codebase to find relevant files for fixing a bug.
 
