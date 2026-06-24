@@ -1,0 +1,9 @@
+{
+  "main": "dist/bundle.cjs",
+  "output": "dist/repatch",
+  "assets": {
+    "repatch-config.yaml": ".repatch.yaml"
+  },
+  "useSnapshot": true,
+  "useCodeCache": true
+}

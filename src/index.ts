@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 
-import "dotenv/config";
+// Only load dotenv in development (not in SEA binary)
+if (!process.env.REPATCH_SEA_BINARY) {
+  import("dotenv/config").catch(() => {});
+}
 import { Command } from "commander";
 import { cloneRepo } from "./adapters/git.js";
 import { getBuildPlan, generateDockerfile } from "./sandbox/nixpacks.js";

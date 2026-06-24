@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build": "tsc",
+    "build:bin": "npx esbuild dist/index.js --bundle --platform=node --format=cjs --outfile=dist/pkg-bundle.cjs --external:@google/generative-ai --external:dockerode --external:execa --external:glob --external:ora --external:chalk --external:js-yaml --external:zod --external:dotenv --external:readline/promises && pkg dist/pkg-bundle.cjs --targets node18-win,node18-linux,node18-macos --output dist/repatch",
     "start": "node dist/index.js",
     "dev": "tsx src/index.ts",
     "test": "vitest run",
@@ -33,6 +34,15 @@
     "url": "https://github.com/Sagar-024/Repatch/issues"
   },
   "homepage": "https://github.com/Sagar-024/Repatch#readme",
+  "pkg": {
+    "targets": [
+      "node18-win",
+      "node18-linux",
+      "node18-macos"
+    ],
+    "outputPath": "dist",
+    "assets": []
+  },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
     "@types/js-yaml": "^4.0.9",
@@ -52,6 +62,7 @@
     "@types/glob": "^8.1.0",
     "@types/node": "^22.10.5",
     "@vitest/coverage-v8": "^4.1.6",
+    "esbuild": "^0.28.1",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3",
     "vitest": "^4.1.6"

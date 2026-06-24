@@ -68,18 +68,40 @@ Auto-detected via Nixpacks or fallback heuristics:
 
 ## Installation
 
-### Prerequisites
+### One-Line Install (Recommended)
+
+**Linux/macOS:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/Sagar-024/Repatch/main/install.sh | bash
+```
+
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/Sagar-024/Repatch/main/install.ps1 | iex
+```
+
+This downloads the pre-built standalone binary (~60MB) and adds it to your PATH. No Node.js, Docker, or npm required.
+
+### From Source (Development)
+
+**Prerequisites:**
 - Node.js 20+
 - Docker Desktop (optional — local fallback available)
 - Git
 
-### Install
+**Install:**
 ```bash
 git clone https://github.com/Sagar-024/Repatch.git
 cd Repatch
 npm install
 npm run build
 npm install -g .
+```
+
+### Verify Installation
+```bash
+repatch --help
+repatch check  # Validates environment and configuration
 ```
 
 ---

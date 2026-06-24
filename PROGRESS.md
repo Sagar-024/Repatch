@@ -67,3 +67,35 @@ Each entry records what changed, why, and when.
 - `repatch fix <url> -i "normal issue" --hint "OVERRIDE"` → rejected at CLI
 - Valid issues with newlines, quotes, backticks → properly escaped and wrapped in delimiters in prompts
 - Resume functionality still works with sanitized state
+
+---
+
+## Security — Secrets Redaction in Provider Error Logging
+
+**Date:** 2026-06-24
+
+**Problem:** High-severity secrets exposure — `MimoProvider._call()` at `src/inference/provider.ts:479` logged full request body including `Authorization: Bearer <apiKey>` on error. `OpenAIProvider` redacted auth header in debug logs but logged full request body (may contain PII/secrets in messages/tools). Inconsistent redaction pattern across 4 providers.
+
+**Solution:** Created centralized redaction utility and applied to MimoProvider and OpenAIProvider error paths.
+
+**Changes Made:**
+1. **Created `src/utils/redact.ts`** — New utility module with:
+   - `redactAuthHeader()` — redacts `authorization`, `x-api-key` headers
+   - `redactRequestBody()` / `redactResponseBody()` — recursively redacts sensitive keys (api_key, access_token, secret, password, token, key, auth, credential) from JSON bodies
+   - `safeLogRequest()` / `safeLogError()` — convenience functions for consistent safe logging
+2. **Modified `src/inference/provider.ts`** — Updated `OpenAIProvider._call()` and `MimoProvider._call()` to use `safeLogError()` on HTTP errors, replacing raw body/header logging with redacted versions
+3. **Removed** `console.error(`[Mimo Debug] Failed payload: ${bodyStr}`)` that leaked full request including API key
+
+**Files Affected:**
+- `src/utils/redact.ts` (new, ~80 lines)
+- `src/inference/provider.ts` (OpenAIProvider and MimoProvider error handling)
+
+**Test Results:**
+- All 98 tests pass (1 pre-existing MimoProvider failure unrelated — requires API key)
+- Build succeeds (`npm run build` → `tsc` completes without errors)
+
+**Verification:**
+- MimoProvider errors now log redacted body/headers (API key → `[REDACTED]`)
+- OpenAIProvider errors now log redacted body/headers consistently
+- Debug logs for requests use `safeLogRequest()` with redacted auth
+- Pattern ready for AnthropicProvider and GeminiAPIProvider

@@ -77,7 +77,7 @@ This file is overwritten at the start of each loop cycle.
 
 **Input Validation:** Path traversal check in `machine.ts:119-125`. **NEW:** CLI-level validation on `--issue` and `--hint` via `validateUserInput()` — rejects oversized (>10KB), binary, control-char, or injection-pattern inputs.
 
-**Secrets:** `.repatch.yaml` template has empty keys. Config loader reads from env. **PARTIAL FIX:** MimoProvider still logs full body on error (high severity). OpenAIProvider redacts auth header.
+**Secrets:** `.repatch.yaml` template has empty keys. Config loader reads from env. **FIXED:** Created `src/utils/redact.ts` with centralized redaction. MimoProvider and OpenAIProvider now use `safeLogError()` — API keys, tokens, secrets redacted in error logs. Pattern ready for AnthropicProvider and GeminiAPIProvider.
 
 **Dependencies:** `npm audit` not run in CI. `dockerode` (CVE history). No SBOM.
 
@@ -89,13 +89,13 @@ This file is overwritten at the start of each loop cycle.
 
 ## Priority Decision
 
-**Top Priority: Security — Secrets Logging (MimoProvider)**
+**Top Priority: Distribution — Standalone Binary & Install Friction**
 
 **Reasoning:**
-1. **High severity remains** — `MimoProvider._call()` at `src/inference/provider.ts:479` logs full request body including `Authorization: Bearer <apiKey>` on error
-2. **Inconsistent redaction** — OpenAIProvider redacts headers but logs body (may contain PII/secrets); MimoProvider logs everything
-3. **Fix is surgical** — add redaction middleware to all providers; standardize error logging
+1. **Blocks adoption** — users need Node.js + Docker + npm to run; no `curl | bash`, homebrew, scoop, or standalone binary
+2. **High leverage** — single improvement unlocks non-Node users, CI/CD integration, easier eval
+3. **Feasible** — `pkg` or Node.js SEA (Single Executable Application) can bundle `dist/index.js` + dependencies
 
-**Runner-up: Distribution** — standalone binary (pkg/sea) would help adoption; `npm install -g` works but requires Node.js + Docker
+**Runner-up: Cost Tracking** — token usage tracking per run would enable budget controls and cost visibility; integrate with `usage` field already returned by providers
 
-**Runner-up: Cost Tracking** — token usage tracking per run would enable budget controls and cost visibility
+**Runner-up: Security (remaining)** — extend redaction to AnthropicProvider/GeminiAPIProvider; add `npm audit` to CI; SBOM generation
