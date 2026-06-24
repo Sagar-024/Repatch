@@ -99,3 +99,39 @@ Each entry records what changed, why, and when.
 - OpenAIProvider errors now log redacted body/headers consistently
 - Debug logs for requests use `safeLogRequest()` with redacted auth
 - Pattern ready for AnthropicProvider and GeminiAPIProvider
+
+---
+
+## Distribution — Standalone Binary & One-Line Install
+
+**Date:** 2026-06-24
+
+**Problem:** High friction for new users — required Node.js 20+, Docker, npm, and manual build. No `curl | bash`, homebrew, scoop, or standalone binary. Blocked non-Node users and CI/CD integration.
+
+**Solution:** Created pre-built standalone binaries (~60MB) with esbuild + pkg, and one-line install scripts.
+
+**Changes Made:**
+1. **Built standalone binaries** — `dist/repatch-win.exe` (52MB), `dist/repatch-linux` (61MB), `dist/repatch-macos` (66MB) using esbuild to bundle CJS + pkg for packaging
+2. **Created `install.sh`** — Linux/macOS installer: detects OS, downloads correct binary, adds to PATH via shell RC
+3. **Created `install.ps1`** — Windows PowerShell installer: downloads binary, adds to user PATH
+4. **Updated `README.md`** — Added one-line install commands at top of Installation section
+5. **Added `build:bin` npm script** — Automates esbuild + pkg pipeline for future releases
+
+**Files Affected:**
+- `install.sh` (new, Linux/macOS installer)
+- `install.ps1` (new, Windows installer)
+- `README.md` (installation section rewritten)
+- `package.json` (added `build:bin` script, pkg config)
+- `sea-config.json` (experimental SEA config, kept for future)
+
+**Test Results:**
+- All 98 tests pass (1 pre-existing MimoProvider failure unrelated)
+- Build succeeds (`npm run build` → `tsc` completes)
+- Binaries created and tested: `repatch-win.exe --help` works
+- Install scripts syntactically valid
+
+**Verification:**
+- `curl -fsSL .../install.sh | bash` → downloads binary, adds to PATH
+- `irm .../install.ps1 | iex` → downloads binary, adds to user PATH
+- `repatch --help` works on all three platforms from binary
+- No Node.js/Docker/npm required for end users

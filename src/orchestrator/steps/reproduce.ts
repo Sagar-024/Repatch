@@ -39,8 +39,11 @@ Respond with JSON tool calls. The text content before the tool calls will be tre
     ];
 
     let iterations = 0;
+    let lastResponse: any = null;
     while (iterations < this.deps.maxIterations) {
       const response = await provider.complete(messages, tools);
+      this.deps.onLLMResponse?.(response);
+      lastResponse = response;
 
       if (response.content) {
         state.monologue = response.content;
@@ -97,7 +100,8 @@ Respond with JSON tool calls. The text content before the tool calls will be tre
 
     return {
       nextStep: "PLAN",
-      state
+      state,
+      cost: lastResponse?.cost
     };
   }
 }

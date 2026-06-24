@@ -3,7 +3,7 @@ import * as path from "path";
 import * as readline from "readline/promises";
 import { AgentState, Step } from "../state.js";
 import { BaseStep, StepDependencies, StepResult } from "./base.js";
-import { createProvider } from "../../inference/provider.js";
+import { createProvider, LLMResponse } from "../../inference/provider.js";
 import { createBranch, commitChanges, pushBranch, getDefaultBranch, setRemoteUrl, getModifiedFiles, getDiff, getDiffStat } from "../../adapters/git.js";
 import { createPullRequest, forkRepository } from "../../adapters/github.js";
 import { wrapUserData } from "../../utils/sanitize.js";
@@ -12,6 +12,12 @@ export class SubmitStep implements BaseStep {
   readonly name: Step = "SUBMIT";
 
   constructor(private deps: StepDependencies) {}
+
+  private async trackResponse(response: LLMResponse | undefined) {
+    if (response?.cost !== undefined) {
+      this.deps.onLLMResponse?.(response);
+    }
+  }
 
   async execute(state: AgentState): Promise<StepResult> {
     console.log(`   📝 Drafting Engineering Narrative...`);
@@ -259,6 +265,7 @@ Respond with ONLY a JSON object:
 }`;
 
       const response = await provider.complete([{ role: "system", content: systemPrompt }]);
+      await this.trackResponse(response);
       try {
         const jsonMatch = response.content.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
@@ -296,6 +303,7 @@ Respond with ONLY a JSON array of strings containing the paths of the files to K
 Example: ["src/index.ts", "tests/repro.js"]`;
 
     const response = await provider.complete([{ role: "system", content: systemPrompt }]);
+    await this.trackResponse(response);
     
     try {
       const jsonMatch = response.content.match(/\[[\s\S]*\]/);
@@ -349,6 +357,7 @@ Rewrite the OUR TECHNICAL NARRATIVE into the PR TEMPLATE format.
 Respond with ONLY the populated template markdown.`;
 
     const response = await provider.complete([{ role: "system", content: systemPrompt }]);
+    await this.trackResponse(response);
     return response.content;
   }
 
@@ -381,6 +390,7 @@ Write a PR description with the following sections:
 - Respond ONLY with the markdown for these sections.`;
 
     const response = await provider.complete([{ role: "system", content: systemPrompt }]);
+    await this.trackResponse(response);
     const summary = response.content;
 
     const bugProof = state.reproductionFailureOutput 

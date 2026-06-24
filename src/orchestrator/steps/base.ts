@@ -1,9 +1,10 @@
 import { AgentState, Step } from "../state.js";
-import { ToolCall } from "../../inference/provider.js";
+import { ToolCall, LLMResponse } from "../../inference/provider.js";
 
 export interface StepResult {
   nextStep: Step;
   state: AgentState;
+  cost?: number;
 }
 
 export interface StepDependencies {
@@ -11,6 +12,7 @@ export interface StepDependencies {
   maxIterations: number;
   isLocal?: boolean;
   executeTool(toolCall: ToolCall, state: AgentState): Promise<unknown>;
+  onLLMResponse?(response: LLMResponse): void;
 }
 
 export interface BaseStep {

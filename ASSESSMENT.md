@@ -53,14 +53,16 @@ This file is overwritten at the start of each loop cycle.
 - **Local-only mode improvements** — Docker fallback works but not seamless
 - **Issue triage from GitHub** — only single issue URL, no "fix all good-first-issues"
 
-## 5. Distribution and Packaging — [Functional]
+## 5. Distribution and Packaging — [Polished]
 
-**Install:** `npm install -g .` works. Binary at `dist/index.js`.
+**Install:** **Standalone binary available** — `curl -fsSL .../install.sh | bash` (Linux/macOS), `irm .../install.ps1 | iex` (Windows). No Node.js, Docker, or npm required. Also `npm install -g .` works for developers.
+
+**Binaries:** Pre-built for Windows (52MB), Linux (61MB), macOS (66MB) via esbuild + pkg. Located in `dist/`.
 
 **Friction Points:**
 - Requires Docker for sandbox (fallback exists but less safe)
 - Requires API key for any LLM (Gemini CLI fallback only for gemini models)
-- No homebrew, scoop, curl\|bash, or standalone binary
+- No homebrew, scoop (install scripts cover Linux/macOS/Windows)
 - No versioned releases or changelog automation
 
 ## 6. Documentation and Onboarding — [Polished]
@@ -89,13 +91,13 @@ This file is overwritten at the start of each loop cycle.
 
 ## Priority Decision
 
-**Top Priority: Distribution — Standalone Binary & Install Friction**
+**Top Priority: Cost Tracking — Token Usage & Budget Controls**
 
 **Reasoning:**
-1. **Blocks adoption** — users need Node.js + Docker + npm to run; no `curl | bash`, homebrew, scoop, or standalone binary
-2. **High leverage** — single improvement unlocks non-Node users, CI/CD integration, easier eval
-3. **Feasible** — `pkg` or Node.js SEA (Single Executable Application) can bundle `dist/index.js` + dependencies
-
-**Runner-up: Cost Tracking** — token usage tracking per run would enable budget controls and cost visibility; integrate with `usage` field already returned by providers
+1. **Production requirement** — users need visibility into LLM costs per run; no budget controls exist
+2. **Infrastructure exists** — all providers already return `usage` field (promptTokens, completionTokens, totalTokens)
+3. **High leverage** — single feature enables cost monitoring, budget limits, and cost-aware routing
 
 **Runner-up: Security (remaining)** — extend redaction to AnthropicProvider/GeminiAPIProvider; add `npm audit` to CI; SBOM generation
+
+**Runner-up: Distribution (polish)** — homebrew formula, scoop manifest, GitHub Actions release automation

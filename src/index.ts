@@ -288,7 +288,9 @@ program
   .option("-h, --hint <text>", "Provide a hint to steer the agent")
   .option("--local", "Run commands locally instead of in Docker")
   .option("--resume", "Resume from last checkpoint in .repatch/state.json")
-    .action(async (repoUrl: string, options: { issue?: string; model: string; target: string; hint?: string; local?: boolean; resume?: boolean }) => {
+  .option("--budget <dollars>", "Maximum budget in dollars", parseFloat)
+  .option("--cost-summary", "Print cost summary at end", false)
+    .action(async (repoUrl: string, options: { issue?: string; model: string; target: string; hint?: string; local?: boolean; resume?: boolean; budget?: number; costSummary?: boolean }) => {
     logger.info(`Repatch: Autonomous Bug Reproduction`);
     const { Orchestrator } = await import("./orchestrator/machine.js");
     const { createInitialState } = await import("./orchestrator/state.js");
@@ -341,7 +343,7 @@ program
     }
     
     let initialState = createInitialState(repoUrl, "", issueText, workingDir, options.hint);
-    const orchestrator = new Orchestrator(options.model, { isLocal: options.local });
+    const orchestrator = new Orchestrator(options.model, { isLocal: options.local, budget: options.budget });
     
     if (options.resume) {
       const { PersistenceMiddleware } = await import("./orchestrator/middleware/persistence.js");
@@ -362,6 +364,11 @@ program
     for (const step of stepsToRun) {
       state.currentStep = step as any;
       state = await orchestrator.transition(state);
+    }
+
+    if (options.costSummary) {
+      const { formatCost } = await import("./utils/cost.js");
+      logger.info(`Cost Summary: Total ${formatCost(state.totalCost)}`);
     }
   });
 

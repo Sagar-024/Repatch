@@ -38,9 +38,12 @@ Use run_command to verify the fix. Respond with JSON tool calls. The text conten
 
     let iterations = 0;
     let testsPassed = false;
+    let lastResponse: any = null;
 
     while (iterations < this.deps.maxIterations) {
       const response = await provider.complete(messages, tools);
+      this.deps.onLLMResponse?.(response);
+      lastResponse = response;
       
       if (response.content) {
         state.monologue = response.content;
@@ -107,7 +110,8 @@ Use run_command to verify the fix. Respond with JSON tool calls. The text conten
           state.errorLogs.push(`Linting failed: ${lintResult.stderr}`);
           return {
             nextStep: "PLAN",
-            state
+            state,
+            cost: lastResponse?.cost
           };
         }
         console.log(`   ✅ Linting passed.`);
@@ -125,7 +129,8 @@ Use run_command to verify the fix. Respond with JSON tool calls. The text conten
 
     return {
       nextStep: "SUBMIT",
-      state
+      state,
+      cost: lastResponse?.cost
     };
   }
 }

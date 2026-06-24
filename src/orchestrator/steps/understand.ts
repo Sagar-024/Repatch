@@ -33,6 +33,7 @@ Respond with a JSON object:
     ];
 
     const response = await provider.complete(messages);
+    this.deps.onLLMResponse?.(response);
 
     try {
       const jsonMatch = response.content.match(/\{[\s\S]*\}/);
@@ -55,7 +56,8 @@ Respond with a JSON object:
     
     return {
       nextStep: "EXPLORE",
-      state
+      state,
+      cost: response.cost
     };
   }
 }

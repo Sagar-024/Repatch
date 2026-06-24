@@ -61,6 +61,7 @@ Respond with a JSON plan:
     ];
 
     const response = await provider.complete(messages);
+    this.deps.onLLMResponse?.(response);
     
     // Extract monologue if present in JSON or content
     try {
@@ -87,7 +88,8 @@ Respond with a JSON plan:
        console.log("   ⚠️ Model requested more context. Backtracking to EXPLORE...");
        return {
          nextStep: "EXPLORE",
-         state
+         state,
+         cost: response.cost
        };
     }
 
@@ -100,7 +102,8 @@ Respond with a JSON plan:
 
     return {
       nextStep: "EXECUTE",
-      state
+      state,
+      cost: response.cost
     };
   }
 }

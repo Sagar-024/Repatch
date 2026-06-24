@@ -44,6 +44,7 @@ Respond with JSON tool calls. The text content before the tool calls will be tre
     ];
 
     let response = await provider.complete(messages, tools);
+    this.deps.onLLMResponse?.(response);
     let iterations = 0;
 
     while (iterations < this.deps.maxIterations) {
@@ -61,6 +62,7 @@ Respond with JSON tool calls. The text content before the tool calls will be tre
             content: "You have not visited any files yet. You MUST use 'read_file' to examine the files related to the bug before you can finish this step."
           });
           response = await provider.complete(messages, tools);
+          this.deps.onLLMResponse?.(response);
           iterations++;
           continue;
         }
@@ -94,6 +96,7 @@ Respond with JSON tool calls. The text content before the tool calls will be tre
       }
 
       response = await provider.complete(messages, tools);
+      this.deps.onLLMResponse?.(response);
       iterations++;
     }
 
@@ -108,7 +111,8 @@ Respond with JSON tool calls. The text content before the tool calls will be tre
     
     return {
       nextStep: "REPRODUCE",
-      state
+      state,
+      cost: response.cost
     };
   }
 }

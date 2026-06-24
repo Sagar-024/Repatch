@@ -5,6 +5,7 @@ import https from "https";
 import { config } from "../config/loader.js";
 import { logger } from "../utils/logger.js";
 import { redactRequestBody, redactAuthHeader, safeLogError } from "../utils/redact.js";
+import { calculateCost } from "../utils/cost.js";
 
 export interface LLMMessage {
   role: "system" | "user" | "assistant" | "tool";
@@ -23,6 +24,7 @@ export interface LLMResponse {
     completionTokens: number;
     totalTokens: number;
   };
+  cost?: number;
 }
 
 export interface ToolCall {
@@ -248,7 +250,10 @@ export class AnthropicProvider implements LLMProvider {
       totalTokens: data.usage.input_tokens + data.usage.output_tokens
     } : undefined;
 
-    return { content, toolCalls: toolCalls.length ? toolCalls : undefined, usage };
+    const model = this.providerConfig.model || config.model || "claude-3-5-sonnet-latest";
+    const cost = usage ? calculateCost(usage, model) : undefined;
+
+    return { content, toolCalls: toolCalls.length ? toolCalls : undefined, usage, cost };
   }
 }
 
@@ -388,10 +393,13 @@ export class OpenAIProvider implements LLMProvider {
       totalTokens: data.usage.total_tokens
     } : undefined;
 
+    const cost = usage ? calculateCost(usage, model) : undefined;
+
     return {
       content: msg.content || "",
       toolCalls: toolCalls?.length ? toolCalls : undefined,
       usage,
+      cost,
       raw: JSON.stringify(data)
     };
   }
@@ -504,10 +512,13 @@ export class MimoProvider implements LLMProvider {
       totalTokens: data.usage.total_tokens
     } : undefined;
 
+    const cost = usage ? calculateCost(usage, model) : undefined;
+
     return {
       content: msg.content || "",
       toolCalls: toolCalls?.length ? toolCalls : undefined,
       usage,
+      cost,
       raw: JSON.stringify(data)
     };
   }
@@ -651,10 +662,14 @@ export class GeminiAPIProvider implements LLMProvider {
       totalTokens: response.usageMetadata.totalTokenCount
     } : undefined;
 
+    const modelNameStr = this.providerConfig.model || config.model || "gemini-1.5-flash";
+    const cost = usage ? calculateCost(usage, modelNameStr) : undefined;
+
     return {
       content,
       toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
       usage,
+      cost,
       raw: JSON.stringify(response)
     };
   }

@@ -1,10 +1,11 @@
 
 import { AgentState, Step, HistoryEntry, createInitialState } from "./state.js";
-import { getDefaultModel, ToolCall } from "../inference/provider.js";
+import { getDefaultModel, ToolCall, LLMResponse } from "../inference/provider.js";
 import { getTool } from "../tools/registry.js";
 import { logger } from "../utils/logger.js";
 import * as fs from "fs";
 import * as path from "path";
+import { Budget, formatCost } from "../utils/cost.js";
 
 import { BaseStep, StepDependencies } from "./steps/base.js";
 import { UnderstandStep } from "./steps/understand.js";
@@ -26,11 +27,27 @@ export class Orchestrator implements StateMachine {
   private maxIterationsPerStep: number;
   private persistence?: PersistenceMiddleware;
   private isLocal: boolean;
+  private budget?: Budget;
 
-  constructor(model?: string, options: { maxIterationsPerStep?: number; isLocal?: boolean } = {}) {
+  constructor(model?: string, options: { maxIterationsPerStep?: number; isLocal?: boolean; budget?: number } = {}) {
     this.model = model || getDefaultModel();
     this.maxIterationsPerStep = options.maxIterationsPerStep || 5;
     this.isLocal = options.isLocal || false;
+    if (options.budget) {
+      this.budget = new Budget(options.budget);
+    }
+  }
+
+  private checkBudget(): { ok: boolean; warning?: string; error?: string } {
+    if (!this.budget) return { ok: true };
+    const result = this.budget.check();
+    if (result.warning) {
+      logger.warn(result.warning);
+    }
+    if (result.error) {
+      logger.fail(result.error);
+    }
+    return result;
   }
 
   private initPersistence(repoPath: string) {
@@ -44,7 +61,12 @@ export class Orchestrator implements StateMachine {
       model: this.model,
       maxIterations: this.maxIterationsPerStep,
       isLocal: this.isLocal,
-      executeTool: (toolCall, state) => this.executeTool(toolCall, { repoPath: state.repoPath }, state)
+      executeTool: (toolCall, state) => this.executeTool(toolCall, { repoPath: state.repoPath }, state),
+      onLLMResponse: (response) => {
+        if (response.cost !== undefined) {
+          this.budget?.add(response.cost);
+        }
+      }
     };
 
     switch (step) {
@@ -69,6 +91,9 @@ export class Orchestrator implements StateMachine {
       const result = await step.execute(state);
       state = result.state;
       state.currentStep = result.nextStep;
+      if (result.cost !== undefined) {
+        state.totalCost += result.cost;
+      }
 
       if (this.persistence) {
         await this.persistence.save(state);
@@ -194,6 +219,10 @@ export class Orchestrator implements StateMachine {
     logger.info(`Repo: ${state.repoUrl}`);
     logger.info(`Issue: ${state.issueText.slice(0, 80)}...`);
 
+    if (this.budget) {
+      logger.info(`Budget: ${formatCost(this.budget.limitDollars)}`);
+    }
+
     const { generateFileTree } = await import("./utils.js");
     logger.start(`Generating Map of Truth...`);
     state.fileTree = generateFileTree(state.repoPath);
@@ -203,6 +232,13 @@ export class Orchestrator implements StateMachine {
     let stepCount = 0;
 
     while (stepCount < maxSteps) {
+      const budgetCheck = this.checkBudget();
+      if (!budgetCheck.ok) {
+        logger.fail(budgetCheck.error!);
+        state.errorLogs.push(budgetCheck.error!);
+        break;
+      }
+
       const currentStepName = state.currentStep;
       state = await this.transition(state);
       stepCount++;
@@ -216,6 +252,10 @@ export class Orchestrator implements StateMachine {
         logger.fail("Too many errors, halting.");
         break;
       }
+    }
+
+    if (this.budget) {
+      logger.info(this.budget.summary());
     }
 
     return state;

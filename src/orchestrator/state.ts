@@ -27,6 +27,7 @@ export interface AgentState {
   fixPatch?: string;
   errorLogs: string[];
   history: HistoryEntry[];
+  totalCost: number;
 }
 
 export interface HistoryEntry {
@@ -52,6 +53,7 @@ export function createInitialState(
     visitedFiles: [],
     hint,
     errorLogs: [],
-    history: []
+    history: [],
+    totalCost: 0
   };
 }

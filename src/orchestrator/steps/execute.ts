@@ -86,9 +86,12 @@ Apply the fix to the relevant file(s) NOW using 'edit_file'. Respond with JSON t
 
     let iterations = 0;
     let appliedChanges = 0;
+    let lastResponse: any = null;
 
     while (iterations < this.deps.maxIterations) {
       const response = await provider.complete(messages, tools);
+      this.deps.onLLMResponse?.(response);
+      lastResponse = response;
 
       if (response.content) {
         state.monologue = response.content;
@@ -180,7 +183,8 @@ Apply the fix to the relevant file(s) NOW using 'edit_file'. Respond with JSON t
 
     return {
       nextStep: appliedChanges > 0 ? "VERIFY" : "PLAN", // Backtrack to PLAN if nothing was applied
-      state
+      state,
+      cost: lastResponse?.cost
     };
   }
 }
