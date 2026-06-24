@@ -73,29 +73,28 @@ This file is overwritten at the start of each loop cycle.
 - No contributing guide
 - No troubleshooting guide
 
-## 7. Security and Guardrails — [Foundation]
+## 7. Security and Guardrails — [Functional]
 
-**Input Validation:** Path traversal check in `machine.ts:119-125`. But: no validation on repo URL, issue text, or LLM outputs.
+**Input Validation:** Path traversal check in `machine.ts:119-125`. **NEW:** CLI-level validation on `--issue` and `--hint` via `validateUserInput()` — rejects oversized (>10KB), binary, control-char, or injection-pattern inputs.
 
-**Secrets:** `.repatch.yaml` template has empty keys. Config loader reads from env. But: keys logged in debug (OpenAIProvider logs body with auth header redacted, but MimoProvider logs full body on error).
+**Secrets:** `.repatch.yaml` template has empty keys. Config loader reads from env. **PARTIAL FIX:** MimoProvider still logs full body on error (high severity). OpenAIProvider redacts auth header.
 
 **Dependencies:** `npm audit` not run in CI. `dockerode` (CVE history). No SBOM.
 
 **Permission Boundaries:** Agent can run arbitrary commands in container, write any file in repo. No sandbox escape protection beyond Docker.
 
-**Prompt Injection:** No defenses. System prompts are static but user issue text flows directly into prompts.
+**Prompt Injection:** **MITIGATED** — Created `src/utils/sanitize.ts` with `sanitizeForPrompt()`, `validateUserInput()`, `wrapUserData()`. All 5 orchestrator steps (UNDERSTAND, EXPLORE, PLAN, EXECUTE, SUBMIT) now wrap user data in explicit delimiters (`<<<LABEL_START>>>`/`<<<LABEL_END>>>`). 10 injection patterns neutralized. 28 tests added.
 
 ---
 
 ## Priority Decision
 
-**Top Priority: Security — Prompt Injection & Secrets Logging**
+**Top Priority: Security — Secrets Logging (MimoProvider)**
 
 **Reasoning:**
-1. **Critical risk** — user issue text flows directly into system prompts with no sanitization; malicious issue could hijack agent behavior
-2. **Secrets exposure** — MimoProvider logs full request body on error (including API keys); OpenAIProvider redacts but pattern is inconsistent
-3. **No input validation** — repo URLs, issue text, LLM outputs not validated
-4. **Blocks enterprise adoption** — security audit would fail
+1. **High severity remains** — `MimoProvider._call()` at `src/inference/provider.ts:479` logs full request body including `Authorization: Bearer <apiKey>` on error
+2. **Inconsistent redaction** — OpenAIProvider redacts headers but logs body (may contain PII/secrets); MimoProvider logs everything
+3. **Fix is surgical** — add redaction middleware to all providers; standardize error logging
 
 **Runner-up: Distribution** — standalone binary (pkg/sea) would help adoption; `npm install -g` works but requires Node.js + Docker
 

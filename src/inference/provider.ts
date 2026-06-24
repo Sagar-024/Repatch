@@ -4,6 +4,7 @@ import http from "http";
 import https from "https";
 import { config } from "../config/loader.js";
 import { logger } from "../utils/logger.js";
+import { redactRequestBody, redactAuthHeader, safeLogError } from "../utils/redact.js";
 
 export interface LLMMessage {
   role: "system" | "user" | "assistant" | "tool";
@@ -347,22 +348,29 @@ export class OpenAIProvider implements LLMProvider {
     }
 
     const bodyStr = JSON.stringify(body);
+    const requestHeaders = {
+      "content-type": "application/json",
+      "authorization": `Bearer ${apiKey}`,
+      "content-length": Buffer.byteLength(bodyStr).toString(),
+      "user-agent": "curl/7.68.0"
+    };
     const res = await fetch(`${baseUrl}/chat/completions`, {
       method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "authorization": `Bearer ${apiKey}`,
-        "content-length": Buffer.byteLength(bodyStr).toString(),
-        "user-agent": "curl/7.68.0"
-      },
+      headers: requestHeaders,
       body: bodyStr
     });
 
-    logger.debug(`Request Body: ${JSON.stringify(body)}`);
-    logger.debug(`Request Headers: ${JSON.stringify({ "content-type": "application/json", "authorization": "Bearer [REDACTED]" })}`);
+    const { body: safeBody, headers: safeHeaders } = { 
+      body: redactRequestBody(bodyStr), 
+      headers: redactAuthHeader(requestHeaders) 
+    };
+    logger.debug(`Request Body: ${safeBody}`);
+    logger.debug(`Request Headers: ${JSON.stringify(safeHeaders)}`);
 
     if (!res.ok) {
       const errorText = await res.text();
+      const safeError = safeLogError(bodyStr, requestHeaders, errorText);
+      logger.debug(`OpenAI error details: ${safeError}`);
       throw new Error(`OpenAI error: ${res.status} ${errorText}`);
     }
 
@@ -464,19 +472,21 @@ export class MimoProvider implements LLMProvider {
     }
 
     const bodyStr = JSON.stringify(body);
+    const requestHeaders = {
+      "content-type": "application/json",
+      "authorization": `Bearer ${apiKey}`,
+      "user-agent": "curl/7.68.0"
+    };
     const res = await customRequest(`${baseUrl}/chat/completions`, {
       method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "authorization": `Bearer ${apiKey}`,
-        "user-agent": "curl/7.68.0"
-      },
+      headers: requestHeaders,
       body: bodyStr
     });
 
     if (!res.ok) {
       const err = await res.text();
-      console.error(`[Mimo Debug] Failed payload: ${bodyStr}`);
+      const safeError = safeLogError(bodyStr, requestHeaders, err);
+      logger.debug(`Mimo error details: ${safeError}`);
       throw new Error(`Mimo error: ${res.status} ${err}`);
     }
 
