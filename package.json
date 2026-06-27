@@ -10,6 +10,10 @@
   "scripts": {
     "build": "tsc",
     "build:bin": "npx esbuild dist/index.js --bundle --platform=node --format=cjs --outfile=dist/pkg-bundle.cjs --external:@google/generative-ai --external:dockerode --external:execa --external:glob --external:ora --external:chalk --external:js-yaml --external:zod --external:dotenv --external:readline/promises && pkg dist/pkg-bundle.cjs --targets node18-win,node18-linux,node18-macos --output dist/repatch",
+    "build:bin:win": "npx esbuild dist/index.js --bundle --platform=node --format=cjs --outfile=dist/pkg-bundle.cjs --external:@google/generative-ai --external:dockerode --external:execa --external:glob --external:ora --external:chalk --external:js-yaml --external:zod --external:dotenv --external:readline/promises && pkg dist/pkg-bundle.cjs --targets node18-win --output dist/repatch-win.exe",
+    "build:bin:linux": "npx esbuild dist/index.js --bundle --platform=node --format=cjs --outfile=dist/pkg-bundle.cjs --external:@google/generative-ai --external:dockerode --external:execa --external:glob --external:ora --external:chalk --external:js-yaml --external:zod --external:dotenv --external:readline/promises && pkg dist/pkg-bundle.cjs --targets node18-linux --output dist/repatch-linux",
+    "build:bin:macos:x64": "npx esbuild dist/index.js --bundle --platform=node --format=cjs --outfile=dist/pkg-bundle.cjs --external:@google/generative-ai --external:dockerode --external:execa --external:glob --external:ora --external:chalk --external:js-yaml --external:zod --external:dotenv --external:readline/promises && pkg dist/pkg-bundle.cjs --targets node18-macos-x64 --output dist/repatch-macos-x64",
+    "build:bin:macos:arm64": "npx esbuild dist/index.js --bundle --platform=node --format=cjs --outfile=dist/pkg-bundle.cjs --external:@google/generative-ai --external:dockerode --external:execa --external:glob --external:ora --external:chalk --external:js-yaml --external:zod --external:dotenv --external:readline/promises && pkg dist/pkg-bundle.cjs --targets node18-macos-arm64 --output dist/repatch-macos-arm64",
     "start": "node dist/index.js",
     "dev": "tsx src/index.ts",
     "test": "vitest run",
@@ -38,12 +42,15 @@
   "homepage": "https://github.com/Sagar-024/Repatch#readme",
   "pkg": {
     "targets": [
-      "node18-win",
-      "node18-linux",
-      "node18-macos"
+      "node18-win-x64",
+      "node18-linux-x64",
+      "node18-macos-x64",
+      "node18-macos-arm64"
     ],
     "outputPath": "dist",
-    "assets": []
+    "assets": [
+      "dist/**/*"
+    ]
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

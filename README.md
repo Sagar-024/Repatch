@@ -82,6 +82,20 @@ irm https://raw.githubusercontent.com/Sagar-024/Repatch/main/install.ps1 | iex
 
 This downloads the pre-built standalone binary (~60MB) and adds it to your PATH. No Node.js, Docker, or npm required.
 
+### Package Managers
+
+**Homebrew (macOS):**
+```bash
+brew tap Sagar-024/repatch
+brew install repatch
+```
+
+**Scoop (Windows):**
+```powershell
+scoop bucket add repatch https://github.com/Sagar-024/scoop-repatch
+scoop install repatch
+```
+
 ### From Source (Development)
 
 **Prerequisites:**
