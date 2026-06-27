@@ -47,12 +47,15 @@ This file is overwritten at the start of each loop cycle.
 
 **Working:** `repatch fix <url> -i "issue"`, `repatch reproduce`, `repatch verify`, `repatch explore`, `repatch check`, `repatch configure`, `repatch pr <url> --fix`
 
-**NEW:** `repatch fix <url> -i "issue" --budget 0.50` — cost tracking with budget enforcement
+**NEW:** 
+- `repatch fix <url> -i "issue" --budget 0.50` — cost tracking with budget enforcement
+- `repatch triage <repo-url> --good-first` — list "good first issue" and "help wanted" issues
+- `repatch fix-multi <repo-url> --issues "issue1,issue2" --parallel 2` — fix multiple issues sequentially/parallel
+- `getGoodFirstIssues()` / `listIssues()` in GitHub adapter for programmatic access
 
 **Missing (High Value):**
-- **Parallel multi-issue** — single issue per run
+- **Parallel multi-issue (full isolation)** — each issue needs separate working dir for true parallelism
 - **Local-only mode improvements** — Docker fallback works but not seamless
-- **Issue triage from GitHub** — only single issue URL, no "fix all good-first-issues"
 
 ## 5. Distribution and Packaging — [Production]
 
@@ -93,13 +96,15 @@ This file is overwritten at the start of each loop cycle.
 
 ## Priority Decision
 
-**Top Priority: User-Facing Features — Parallel Multi-Issue, Local-Only Mode, Issue Triage**
+**Top Priority: Local-Only Mode Improvements — Native Tooling + Nixpacks Detection**
 
 **Reasoning:**
-1. **Core value multiplier** — Currently single-issue per run; parallel execution would dramatically increase throughput for teams
-2. **Local-only mode** — Docker dependency is a blocker for some environments; seamless local execution (Nixpacks detection + native tooling) removes this
-3. **Issue triage** — "Fix all good-first-issues" is a killer feature that directly targets open-source maintainers
+1. **Removes biggest adoption blocker** — Docker requirement stops many users (CI, restricted environments, Windows without WSL)
+2. **Leverages existing Nixpacks** — Already detects language/build; just needs native execution path
+3. **Enables CI/CD integration** — GitHub Actions runners often lack Docker-in-Docker privileges
 
-**Runner-up: Documentation** — architecture diagram, API reference for extending tools/steps, contributing guide, troubleshooting guide
+**Runner-up: Parallel Multi-Issue** — Shared sandbox setup + worker pool for concurrent fixes
 
-**Runner-up: Architecture** — plugin system for custom steps/tools, event bus for observability, decouple steps from provider
+**Runner-up: Documentation** — architecture diagram, API reference, contributing guide, troubleshooting
+
+**Runner-up: Architecture** — plugin system, event bus, provider interface decoupling
