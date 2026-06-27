@@ -65,6 +65,14 @@ describe("Orchestrator", () => {
 
   it("handles tool execution", async () => {
     const mockTool = {
+      name: "read_file",
+      parameters: {
+        type: "object",
+        properties: {
+          filePath: { type: "string" }
+        },
+        required: ["filePath"]
+      },
       handler: vi.fn().mockResolvedValue("tool result")
     };
     (registry.getTool as any).mockReturnValue(mockTool);

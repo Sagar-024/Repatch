@@ -6,50 +6,25 @@ import { config } from "../config/loader.js";
 import { logger } from "../utils/logger.js";
 import { redactRequestBody, redactAuthHeader, safeLogError } from "../utils/redact.js";
 import { calculateCost } from "../utils/cost.js";
+import { providerCircuitBreakers } from "../utils/circuitBreaker.js";
 
-export interface LLMMessage {
-  role: "system" | "user" | "assistant" | "tool";
-  content: string;
-  name?: string;
-  toolCallId?: string;
-  toolCalls?: ToolCall[];
-}
+import type {
+  LLMMessage,
+  LLMResponse,
+  ToolCall,
+  ToolDefinition,
+  ProviderConfig,
+  LLMProvider
+} from "./interfaces.js";
 
-export interface LLMResponse {
-  content: string;
-  raw?: string;
-  toolCalls?: ToolCall[];
-  usage?: {
-    promptTokens: number;
-    completionTokens: number;
-    totalTokens: number;
-  };
-  cost?: number;
-}
-
-export interface ToolCall {
-  id: string;
-  name: string;
-  arguments: Record<string, unknown>;
-}
-
-export interface ToolDefinition {
-  name: string;
-  description: string;
-  parameters: Record<string, unknown>;
-}
-
-export interface ProviderConfig {
-  model?: string;
-  apiKey?: string;
-  baseUrl?: string;
-  temperature?: number;
-  maxTokens?: number;
-}
-
-export interface LLMProvider {
-  complete(messages: LLMMessage[], tools?: ToolDefinition[]): Promise<LLMResponse>;
-}
+export type {
+  LLMMessage,
+  LLMResponse,
+  ToolCall,
+  ToolDefinition,
+  ProviderConfig,
+  LLMProvider
+} from "./interfaces.js";
 
 async function withRetry<T>(fn: () => Promise<T>, maxRetries = 3, baseDelay = 1000): Promise<T> {
   let lastError: unknown;
@@ -71,7 +46,9 @@ export class GeminiCLIProvider implements LLMProvider {
   constructor(private providerConfig: ProviderConfig) {}
 
   async complete(messages: LLMMessage[], tools?: ToolDefinition[]): Promise<LLMResponse> {
-    return withRetry(() => this._call(messages, tools), 3, 1500);
+    return providerCircuitBreakers.executeWithBreaker("gemini-cli", () => 
+      withRetry(() => this._call(messages, tools), 3, 1500)
+    );
   }
 
   private async _call(messages: LLMMessage[], tools?: ToolDefinition[]): Promise<LLMResponse> {
@@ -206,7 +183,9 @@ export class AnthropicProvider implements LLMProvider {
   constructor(private providerConfig: ProviderConfig) {}
 
   async complete(messages: LLMMessage[], tools?: ToolDefinition[]): Promise<LLMResponse> {
-    return withRetry(() => this._call(messages, tools), 2, 1000);
+    return providerCircuitBreakers.executeWithBreaker("anthropic", () => 
+      withRetry(() => this._call(messages, tools), 2, 1000)
+    );
   }
 
   private async _call(messages: LLMMessage[], tools?: ToolDefinition[]): Promise<LLMResponse> {
@@ -343,7 +322,9 @@ export class OpenAIProvider implements LLMProvider {
   constructor(private providerConfig: ProviderConfig) {}
 
   async complete(messages: LLMMessage[], tools?: ToolDefinition[]): Promise<LLMResponse> {
-    return withRetry(() => this._call(messages, tools), 2, 1000);
+    return providerCircuitBreakers.executeWithBreaker("openai", () => 
+      withRetry(() => this._call(messages, tools), 2, 1000)
+    );
   }
 
   private async _call(messages: LLMMessage[], tools?: ToolDefinition[]): Promise<LLMResponse> {
@@ -471,7 +452,9 @@ export class MimoProvider implements LLMProvider {
   constructor(private providerConfig: ProviderConfig) {}
 
   async complete(messages: LLMMessage[], tools?: ToolDefinition[]): Promise<LLMResponse> {
-    return withRetry(() => this._call(messages, tools), 2, 1000);
+    return providerCircuitBreakers.executeWithBreaker("mimo", () => 
+      withRetry(() => this._call(messages, tools), 2, 1000)
+    );
   }
 
   private async _call(messages: LLMMessage[], tools?: ToolDefinition[]): Promise<LLMResponse> {
@@ -623,7 +606,9 @@ export class GeminiAPIProvider implements LLMProvider {
   constructor(private providerConfig: ProviderConfig) {}
 
   async complete(messages: LLMMessage[], tools?: ToolDefinition[]): Promise<LLMResponse> {
-    return withRetry(() => this._call(messages, tools), 3, 1000);
+    return providerCircuitBreakers.executeWithBreaker("gemini-api", () => 
+      withRetry(() => this._call(messages, tools), 3, 1000)
+    );
   }
 
   private async _call(messages: LLMMessage[], tools?: ToolDefinition[]): Promise<LLMResponse> {

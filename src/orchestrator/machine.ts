@@ -3,6 +3,9 @@ import { AgentState, Step, HistoryEntry, createInitialState } from "./state.js";
 import { getDefaultModel, ToolCall, LLMResponse } from "../inference/provider.js";
 import { getTool, setLocalContext, getLocalContext } from "../tools/registry.js";
 import { logger } from "../utils/logger.js";
+import { eventBus } from "../utils/eventBus.js";
+import { pluginRegistry } from "../plugins/registry.js";
+import { validateToolCall, executeWithTimeout } from "../utils/toolValidation.js";
 import * as fs from "fs";
 import * as path from "path";
 import { Budget, formatCost } from "../utils/cost.js";
@@ -31,15 +34,25 @@ export class Orchestrator implements StateMachine {
   private budget?: Budget;
   private localContextInitialized = false;
   private sandboxImageTag: string;
+  private startTime: number;
+  private toolTimeout: number;
 
-  constructor(model?: string, options: { maxIterationsPerStep?: number; isLocal?: boolean; budget?: number; sandboxImageTag?: string } = {}) {
+  constructor(model?: string, options: { 
+    maxIterationsPerStep?: number; 
+    isLocal?: boolean; 
+    budget?: number; 
+    sandboxImageTag?: string;
+    toolTimeout?: number;
+  } = {}) {
     this.model = model || getDefaultModel();
     this.maxIterationsPerStep = options.maxIterationsPerStep || 5;
     this.isLocal = options.isLocal || false;
     this.sandboxImageTag = options.sandboxImageTag || "repatch-sandbox:latest";
+    this.toolTimeout = options.toolTimeout || 300000; // 5 minutes default
     if (options.budget) {
       this.budget = new Budget(options.budget);
     }
+    this.startTime = Date.now();
   }
 
   private async ensureLocalContext(repoPath: string): Promise<void> {
@@ -57,9 +70,18 @@ export class Orchestrator implements StateMachine {
     const result = this.budget.check();
     if (result.warning) {
       logger.warn(result.warning);
+      eventBus.emit("budget:warning", { 
+        message: result.warning, 
+        spent: this.budget.spent, 
+        limit: this.budget.limitDollars 
+      });
     }
     if (result.error) {
       logger.fail(result.error);
+      eventBus.emit("budget:exceeded", { 
+        spent: this.budget.spent, 
+        limit: this.budget.limitDollars 
+      });
     }
     return result;
   }
@@ -83,6 +105,12 @@ export class Orchestrator implements StateMachine {
       }
     };
 
+    // Check plugin registry first for custom steps
+    const pluginStep = pluginRegistry.getStep(step);
+    if (pluginStep) {
+      return pluginStep.createStep(deps);
+    }
+
     switch (step) {
       case "UNDERSTAND": return new UnderstandStep(deps);
       case "EXPLORE": return new ExploreStep(deps);
@@ -98,8 +126,12 @@ export class Orchestrator implements StateMachine {
   async transition(state: AgentState): Promise<AgentState> {
     this.initPersistence(state.repoPath);
     const stepName = state.currentStep;
-    logger.info(`Step: ${stepName}`);
+    const stepStartTime = Date.now();
     
+    await eventBus.emit("step:start", { step: stepName, state });
+
+    logger.info(`Step: ${stepName}`);
+
     try {
       const step = this.getStep(stepName);
       const result = await step.execute(state);
@@ -111,30 +143,75 @@ export class Orchestrator implements StateMachine {
 
       if (this.persistence) {
         await this.persistence.save(state);
+        // checkpointFile is private, so we'll construct the path
+        await eventBus.emit("checkpoint:save", { state, path: `${state.repoPath}/.repatch/state.json` });
       }
       
+      await eventBus.emit("step:end", { 
+        step: stepName, 
+        state, 
+        durationMs: Date.now() - stepStartTime, 
+        cost: result.cost 
+      });
+
       return state;
     } catch (error) {
-      logger.fail(`Error in ${stepName}: ${error}`);
-      state.errorLogs.push(`Error in ${stepName}: ${error}`);
+      const err = error instanceof Error ? error : new Error(String(error));
+      logger.fail(`Error in ${stepName}: ${err.message}`);
+      state.errorLogs.push(`Error in ${stepName}: ${err.message}`);
+      
+      await eventBus.emit("step:error", { 
+        step: stepName, 
+        state, 
+        error: err, 
+        durationMs: Date.now() - stepStartTime 
+      });
+
       return state;
     }
   }
 
   private async executeTool(toolCall: ToolCall, context: { repoPath: string }, state: AgentState): Promise<unknown> {
+    const toolStartTime = Date.now();
+    
+    await eventBus.emit("tool:call", { 
+      toolName: toolCall.name, 
+      args: toolCall.arguments, 
+      state 
+    });
+
     // In local mode, redirect run_command to run_local_command
     if (this.isLocal && toolCall.name === "run_command") {
       const localTool = getTool("run_local_command");
       if (localTool) {
         const args = { ...toolCall.arguments, repoPath: context.repoPath };
         logger.debug(`Args (local): ${JSON.stringify(args).slice(0, 100)}...`);
-        return await localTool.handler(args);
+        const result = await this.executeToolWithTimeout(localTool, args, toolCall.name, toolStartTime);
+        return result;
       }
     }
 
     const tool = getTool(toolCall.name);
     if (!tool) {
-      return { error: `Tool not found: ${toolCall.name}` };
+      const error = { error: `Tool not found: ${toolCall.name}` };
+      await eventBus.emit("tool:error", { 
+        toolName: toolCall.name, 
+        error: new Error(`Tool not found: ${toolCall.name}`), 
+        durationMs: Date.now() - toolStartTime 
+      });
+      return error;
+    }
+
+    // Validate tool call arguments against schema
+    const validation = validateToolCall(toolCall, tool);
+    if (!validation.valid) {
+      const err = new Error(validation.error!);
+      await eventBus.emit("tool:error", { 
+        toolName: toolCall.name, 
+        error: err, 
+        durationMs: Date.now() - toolStartTime 
+      });
+      return { error: validation.error };
     }
 
     const args: Record<string, unknown> = { ...toolCall.arguments };
@@ -169,7 +246,13 @@ export class Orchestrator implements StateMachine {
       const resolved = path.resolve(args.filePath as string);
       const repoRoot = path.resolve(context.repoPath);
       if (!resolved.startsWith(repoRoot + path.sep) && resolved !== repoRoot) {
-        return { error: `Path traversal denied: "${resolved}" is outside the repository directory "${repoRoot}"` };
+        const error = { error: `Path traversal denied: "${resolved}" is outside the repository directory "${repoRoot}"` };
+        await eventBus.emit("tool:error", { 
+          toolName: toolCall.name, 
+          error: new Error(`Path traversal denied`), 
+          durationMs: Date.now() - toolStartTime 
+        });
+        return error;
       }
     }
     if (toolCall.name === "create_reproduction_test" && args.dirPath) {
@@ -179,15 +262,18 @@ export class Orchestrator implements StateMachine {
       args.repoPath = context.repoPath;
     }
 
-
-
-
     if (toolCall.name === "write_file") {
-      return this.handleWriteFile(args);
+      const result = await this.handleWriteFile(args);
+      await eventBus.emit("tool:result", { 
+        toolName: toolCall.name, 
+        result, 
+        durationMs: Date.now() - toolStartTime 
+      });
+      return result;
     }
 
     try {
-      const result = await tool.handler(args);
+      const result = await this.executeToolWithTimeout(tool, args, toolCall.name, toolStartTime);
       
       if (toolCall.name === "read_file" && args.filePath) {
         const fp = args.filePath as string;
@@ -214,8 +300,32 @@ export class Orchestrator implements StateMachine {
       
       return result;
     } catch (error) {
+      const err = error instanceof Error ? error : new Error(String(error));
+      await eventBus.emit("tool:error", { 
+        toolName: toolCall.name, 
+        error: err, 
+        durationMs: Date.now() - toolStartTime 
+      });
       return { error: String(error) };
     }
+  }
+
+  private async executeToolWithTimeout(
+    tool: { handler: (args: any) => Promise<any>; name: string },
+    args: Record<string, unknown>,
+    toolName: string,
+    toolStartTime: number
+  ): Promise<unknown> {
+    const promise = tool.handler(args);
+    const result = await executeWithTimeout(promise, this.toolTimeout, toolName);
+    
+    await eventBus.emit("tool:result", { 
+      toolName, 
+      result, 
+      durationMs: Date.now() - toolStartTime 
+    });
+
+    return result;
   }
 
   private async handleWriteFile(args: Record<string, unknown>): Promise<{ success: boolean; path?: string; error?: string }> {
@@ -239,6 +349,14 @@ export class Orchestrator implements StateMachine {
   }
 
   async run(state: AgentState): Promise<AgentState> {
+    const runStartTime = Date.now();
+    
+    await eventBus.emit("run:start", { 
+      repoUrl: state.repoUrl, 
+      issueText: state.issueText, 
+      isLocal: this.isLocal 
+    });
+
     logger.info(`Starting Autonomous PR Fixer`);
     logger.info(`Repo: ${state.repoUrl}`);
     logger.info(`Issue: ${state.issueText.slice(0, 80)}...`);
@@ -266,6 +384,11 @@ export class Orchestrator implements StateMachine {
       if (!budgetCheck.ok) {
         logger.fail(budgetCheck.error!);
         state.errorLogs.push(budgetCheck.error!);
+        
+        await eventBus.emit("budget:exceeded", { 
+          spent: this.budget!.spent, 
+          limit: this.budget!.limitDollars 
+        });
         break;
       }
 
@@ -287,6 +410,11 @@ export class Orchestrator implements StateMachine {
     if (this.budget) {
       logger.info(this.budget.summary());
     }
+
+    await eventBus.emit("run:end", { 
+      state, 
+      durationMs: Date.now() - runStartTime 
+    });
 
     return state;
   }

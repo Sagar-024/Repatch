@@ -6,6 +6,7 @@ import { runInContainer, CommandResult } from "../sandbox/docker.js";
 import { setupLocalEnvironment, runLocalCommand, LocalExecutionContext } from "../sandbox/local.js";
 import * as fs from "fs";
 import * as path from "path";
+import { pluginRegistry } from "../plugins/registry.js";
 
 let localContext: LocalExecutionContext | null = null;
 
@@ -162,11 +163,18 @@ export const tools: Tool[] = [
 
 
 export function getTool(name: string): Tool | undefined {
-  return tools.find(t => t.name === name);
+  // First check built-in tools
+  const builtin = tools.find(t => t.name === name);
+  if (builtin) return builtin;
+  
+  // Then check plugin registry
+  return pluginRegistry.getTool(name);
 }
 
 export function getAllTools(): Tool[] {
-  return tools;
+  // Combine built-in and plugin tools
+  const pluginTools = pluginRegistry.getAllTools();
+  return [...tools, ...pluginTools];
 }
 
 export function getToolSchema(name: string): Record<string, unknown> | undefined {
