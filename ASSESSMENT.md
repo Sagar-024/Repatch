@@ -54,6 +54,12 @@ This file is overwritten at the start of each loop cycle.
 - `getGoodFirstIssues()` / `listIssues()` in GitHub adapter for programmatic access
 - `--local` flag on `fix`, `reproduce`, `resume`, `pr` — native execution without Docker
 
+**Parallel Multi-Issue (IMPLEMENTED):**
+- `fix-multi --parallel N` — runs up to 3 workers concurrently
+- Each worker gets isolated working dir (`repo-worker-0`, `repo-worker-1`, etc.)
+- Shared sandbox image built once, reused across workers
+- Results aggregated with summary
+
 **Local Execution (IMPLEMENTED):**
 - `run_local_command` tool — executes commands using Nixpacks-detected toolchain (Node, Python, Go, Rust, etc.)
 - Automatic dependency installation via `npm install`, `pip install`, `go mod download`, `cargo build`, etc.
@@ -61,7 +67,6 @@ This file is overwritten at the start of each loop cycle.
 - `--local` mode fully functional for sandboxed execution
 
 **Missing (High Value):**
-- **Parallel multi-issue (full isolation)** — each issue needs separate working dir for true parallelism
 
 ## 5. Distribution and Packaging — [Production]
 
@@ -102,13 +107,13 @@ This file is overwritten at the start of each loop cycle.
 
 ## Priority Decision
 
-**Top Priority: Parallel Multi-Issue — Worker Pool + Shared Sandbox Setup**
+**Top Priority: Documentation — Architecture Diagram, API Reference, Contributing Guide**
 
 **Reasoning:**
-1. **Throughput multiplier** — Currently sequential; true parallelism needs isolated working dirs + shared sandbox
-2. **High leverage** — Leverages existing `fix-multi` command; just adds `--parallel` with proper isolation
-3. **Enables "fix all good-first-issues"** — Combined with `triage --good-first`, creates killer feature for maintainers
+1. **Adoption enabler** — All major features implemented; documentation is the last piece for production readiness
+2. **Low effort, high impact** — Architecture diagram (mermaid), API reference for tools/steps, contributing guide, troubleshooting guide
+3. **Enables community** — Clear docs allow external contributors to extend the agent
 
-**Runner-up: Documentation** — architecture diagram, API reference, contributing guide, troubleshooting
+**Runner-up: Architecture** — plugin system for custom steps/tools, event bus for observability, provider interface decoupling
 
-**Runner-up: Architecture** — plugin system, event bus, provider interface decoupling
+**Runner-up: Core Agent Capabilities** — structured tool call validation, timeout per tool, exponential backoff for LLM errors, circuit breaker
