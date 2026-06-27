@@ -14,7 +14,9 @@
     "dev": "tsx src/index.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "audit": "npm audit --audit-level=high",
+    "sbom": "npx @cyclonedx/bom@latest -o sbom.json"
   },
   "keywords": [
     "repatch",

@@ -216,44 +216,61 @@ export class AnthropicProvider implements LLMProvider {
     const system = messages.find(m => m.role === "system")?.content;
     const rest = mapMessagesToAnthropic(messages);
 
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": apiKey,
-        "anthropic-version": "2023-06-01"
-      },
-      body: JSON.stringify({
-        model: this.providerConfig.model || config.model || "claude-3-5-sonnet-latest",
-        system,
-        messages: rest,
-        tools: tools?.map(t => ({
-          name: t.name,
-          description: t.description,
-          input_schema: t.parameters
-        })),
-        max_tokens: this.providerConfig.maxTokens || 4096,
-        temperature: this.providerConfig.temperature ?? 0
-      })
-    });
+    const requestBody = {
+      model: this.providerConfig.model || config.model || "claude-3-5-sonnet-latest",
+      system,
+      messages: rest,
+      tools: tools?.map(t => ({
+        name: t.name,
+        description: t.description,
+        input_schema: t.parameters
+      })),
+      max_tokens: this.providerConfig.maxTokens || 4096,
+      temperature: this.providerConfig.temperature ?? 0
+    };
+    const bodyStr = JSON.stringify(requestBody);
+    const requestHeaders = {
+      "Content-Type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01"
+    };
 
-    if (!res.ok) throw new Error(`Anthropic error: ${res.status} ${await res.text()}`);
-    const data = await res.json() as any;
-    const content = data.content.find((c: any) => c.type === "text")?.text || "";
-    const toolCalls = data.content
-      .filter((c: any) => c.type === "tool_use")
-      .map((c: any) => ({ id: c.id, name: c.name, arguments: c.input }));
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: requestHeaders,
+        body: bodyStr
+      });
 
-    const usage = data.usage ? {
-      promptTokens: data.usage.input_tokens,
-      completionTokens: data.usage.output_tokens,
-      totalTokens: data.usage.input_tokens + data.usage.output_tokens
-    } : undefined;
+      if (!res.ok) {
+        const errorText = await res.text();
+        const safeError = safeLogError(bodyStr, requestHeaders, errorText);
+        logger.debug(`Anthropic error details: ${safeError}`);
+        throw new Error(`Anthropic error: ${res.status} ${errorText}`);
+      }
 
-    const model = this.providerConfig.model || config.model || "claude-3-5-sonnet-latest";
-    const cost = usage ? calculateCost(usage, model) : undefined;
+      const data = await res.json() as any;
+      const content = data.content.find((c: any) => c.type === "text")?.text || "";
+      const toolCalls = data.content
+        .filter((c: any) => c.type === "tool_use")
+        .map((c: any) => ({ id: c.id, name: c.name, arguments: c.input }));
 
-    return { content, toolCalls: toolCalls.length ? toolCalls : undefined, usage, cost };
+      const usage = data.usage ? {
+        promptTokens: data.usage.input_tokens,
+        completionTokens: data.usage.output_tokens,
+        totalTokens: data.usage.input_tokens + data.usage.output_tokens
+      } : undefined;
+
+      const model = this.providerConfig.model || config.model || "claude-3-5-sonnet-latest";
+      const cost = usage ? calculateCost(usage, model) : undefined;
+
+      return { content, toolCalls: toolCalls.length ? toolCalls : undefined, usage, cost };
+    } catch (err) {
+      if (err instanceof Error && err.message.startsWith("Anthropic error:")) throw err;
+      const safeError = safeLogError(bodyStr, requestHeaders, String(err));
+      logger.debug(`Anthropic error details: ${safeError}`);
+      throw err;
+    }
   }
 }
 

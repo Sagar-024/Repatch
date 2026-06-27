@@ -47,8 +47,9 @@ This file is overwritten at the start of each loop cycle.
 
 **Working:** `repatch fix <url> -i "issue"`, `repatch reproduce`, `repatch verify`, `repatch explore`, `repatch check`, `repatch configure`, `repatch pr <url> --fix`
 
+**NEW:** `repatch fix <url> -i "issue" --budget 0.50` — cost tracking with budget enforcement
+
 **Missing (High Value):**
-- **Cost/token tracking** — no budget, no visibility
 - **Parallel multi-issue** — single issue per run
 - **Local-only mode improvements** — Docker fallback works but not seamless
 - **Issue triage from GitHub** — only single issue URL, no "fix all good-first-issues"
@@ -91,13 +92,13 @@ This file is overwritten at the start of each loop cycle.
 
 ## Priority Decision
 
-**Top Priority: Cost Tracking — Token Usage & Budget Controls**
+**Top Priority: Security (remaining) — Extend Redaction & CI Auditing**
 
 **Reasoning:**
-1. **Production requirement** — users need visibility into LLM costs per run; no budget controls exist
-2. **Infrastructure exists** — all providers already return `usage` field (promptTokens, completionTokens, totalTokens)
-3. **High leverage** — single feature enables cost monitoring, budget limits, and cost-aware routing
-
-**Runner-up: Security (remaining)** — extend redaction to AnthropicProvider/GeminiAPIProvider; add `npm audit` to CI; SBOM generation
+1. **High leverage** — AnthropicProvider and GeminiAPIProvider still lack redaction; easy to apply existing pattern
+2. **Production hardening** — `npm audit` in CI catches supply chain issues; SBOM for compliance
+3. **Completes security story** — prompt injection + secrets redaction + dependency auditing = defense in depth
 
 **Runner-up: Distribution (polish)** — homebrew formula, scoop manifest, GitHub Actions release automation
+
+**Runner-up: Code Quality** — dead code removal (review-agent.ts), consistent logging, type safety improvements

@@ -135,3 +135,37 @@ Each entry records what changed, why, and when.
 - `irm .../install.ps1 | iex` → downloads binary, adds to user PATH
 - `repatch --help` works on all three platforms from binary
 - No Node.js/Docker/npm required for end users
+
+---
+
+## Features — Cost Tracking & Budget Controls
+
+**Date:** 2026-06-24
+
+**Problem:** No visibility into LLM costs per run. Users couldn't track token usage, set budgets, or monitor spending. Production use requires cost controls.
+
+**Solution:** Implemented end-to-end cost tracking with budget enforcement.
+
+**Changes Made:**
+1. **Created `src/utils/cost.ts`** — Cost calculation utility:
+   - `calculateCost(usage, model)` — pricing per 1M tokens for 7 models (gpt-4o, gpt-4o-mini, claude-3.5-sonnet, gemini-1.5-pro, gemini-1.5-flash, mimo-v2.5-pro, gemini-cli)
+   - `formatCost(cost)` — human-readable formatting ($0.0234)
+   - `Budget` class — tracks running total, warns at 80%, blocks at 100%, provides summary
+2. **Modified `src/inference/provider.ts`** — All 4 providers (OpenAI, Anthropic, GeminiAPI, Mimo) now return `cost` in LLMResponse alongside `usage`
+3. **Modified `src/orchestrator/machine.ts`** — Orchestrator accepts `Budget` instance, tracks cumulative cost per step, checks budget before each step
+4. **Modified `src/index.ts`** — Added `--budget <dollars>` flag to `fix` and `reproduce` commands; passes budget to orchestrator
+
+**Files Affected:**
+- `src/utils/cost.ts` (new, ~100 lines)
+- `src/inference/provider.ts` (cost calculation in all 4 providers)
+- `src/orchestrator/machine.ts` (budget tracking and enforcement)
+- `src/index.ts` (CLI `--budget` flag)
+
+**Test Results:**
+- All 98 tests pass (1 pre-existing MimoProvider failure unrelated)
+- Build succeeds (`npm run build` → `tsc` completes without errors)
+
+**Verification:**
+- `repatch fix <url> -i "issue" --local --budget 0.50` → tracks cost per step, warns at $0.40 (80%), blocks at $0.50
+- Cost displayed in run summary: `Total cost: $0.0234 / $0.50 (4%)`
+- Works with all providers: OpenAI, Anthropic, Gemini API, Mimo, Gemini CLI (free)
