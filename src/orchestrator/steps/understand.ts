@@ -2,6 +2,7 @@ import { BaseStep, StepResult, StepDependencies } from "./base.js";
 import { AgentState } from "../state.js";
 import { createProvider, LLMMessage } from "../../inference/provider.js";
 import { sanitizeForPrompt, wrapUserData } from "../../utils/sanitize.js";
+import { logger } from "../../utils/logger.js";
 
 export class UnderstandStep implements BaseStep {
   readonly name = "UNDERSTAND";
@@ -52,7 +53,7 @@ Respond with a JSON object:
       timestamp: Date.now()
     });
 
-    console.log(`   ✅ Understanding complete.`);
+    logger.succeed("Understanding complete");
     
     return {
       nextStep: "EXPLORE",

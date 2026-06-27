@@ -4,6 +4,7 @@ import { AgentState, Step } from "../state.js";
 import { BaseStep, StepDependencies, StepResult } from "./base.js";
 import { createProvider, LLMMessage } from "../../inference/provider.js";
 import { sanitizeForPrompt, wrapUserData } from "../../utils/sanitize.js";
+import { logger } from "../../utils/logger.js";
 
 export class PlanStep implements BaseStep {
   readonly name: Step = "PLAN";
@@ -23,7 +24,7 @@ export class PlanStep implements BaseStep {
 
     // RESEARCH GATE: Ensure we have actually READ the relevant files
     if (state.visitedFiles.length === 0) {
-      console.log("   ⚠️ Research Gate triggered: No files visited. Forcing EXPLORE...");
+      logger.warn("Research Gate triggered: No files visited. Forcing EXPLORE...");
       return {
         nextStep: "EXPLORE",
         state
@@ -70,22 +71,22 @@ Respond with a JSON plan:
         const parsed = JSON.parse(jsonMatch[0]);
         if (parsed.monologue) {
           state.monologue = parsed.monologue;
-          console.log(`\n💭 Thought: ${state.monologue}`);
+          logger.debug(`Thought: ${state.monologue}`);
         }
       } else if (response.content) {
         state.monologue = response.content;
-        console.log(`\n💭 Thought: ${state.monologue}`);
+        logger.debug(`Thought: ${state.monologue}`);
       }
     } catch {
        if (response.content) {
          state.monologue = response.content;
-         console.log(`\n💭 Thought: ${state.monologue}`);
+         logger.debug(`Thought: ${state.monologue}`);
        }
     }
 
     // Check if model is asking for more files
     if (response.content.toLowerCase().includes("need to read")) {
-       console.log("   ⚠️ Model requested more context. Backtracking to EXPLORE...");
+       logger.warn("Model requested more context. Backtracking to EXPLORE...");
        return {
          nextStep: "EXPLORE",
          state,

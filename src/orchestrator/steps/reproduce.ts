@@ -1,6 +1,7 @@
 import { AgentState, Step } from "../state.js";
 import { BaseStep, StepDependencies, StepResult } from "./base.js";
 import { createProvider, getToolsForLLM, LLMMessage } from "../../inference/provider.js";
+import { logger } from "../../utils/logger.js";
 
 export class ReproduceStep implements BaseStep {
   readonly name: Step = "REPRODUCE";
@@ -47,12 +48,12 @@ Respond with JSON tool calls. The text content before the tool calls will be tre
 
       if (response.content) {
         state.monologue = response.content;
-        console.log(`\n💭 Thought: ${state.monologue}`);
+        logger.debug(`Thought: ${state.monologue}`);
       }
 
       if (!response.toolCalls || response.toolCalls.length === 0) {
         if (!state.reproductionTest) {
-          console.log("   ⚠️ No tool call in REPRODUCE, forcing continuation...");
+          logger.warn("No tool call in REPRODUCE, forcing continuation...");
           messages.push({
             role: "user" as const,
             content: "You have not run a reproduction command yet. You MUST use 'run_command' to prove the bug exists before you can finish this step."
@@ -70,7 +71,7 @@ Respond with JSON tool calls. The text content before the tool calls will be tre
       });
 
       for (const toolCall of response.toolCalls) {
-        console.log(`   🔧 ${toolCall.name}`);
+        logger.debug(`  ${toolCall.name}`);
         const result = await this.deps.executeTool(toolCall, state);
 
         messages.push({

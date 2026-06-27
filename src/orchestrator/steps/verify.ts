@@ -3,6 +3,7 @@ import { BaseStep, StepDependencies, StepResult } from "./base.js";
 import { createProvider, LLMMessage } from "../../inference/provider.js";
 import { getToolsForLLM } from "../../inference/provider.js";
 import { detectLintCommand, detectFormatCommand } from "../../sandbox/lint.js";
+import { logger } from "../../utils/logger.js";
 
 export class VerifyStep implements BaseStep {
   readonly name: Step = "VERIFY";
@@ -47,7 +48,7 @@ Use run_command to verify the fix. Respond with JSON tool calls. The text conten
       
       if (response.content) {
         state.monologue = response.content;
-        console.log(`\n💭 Thought: ${state.monologue}`);
+        logger.debug(`Thought: ${state.monologue}`);
       }
 
       if (!response.toolCalls || response.toolCalls.length === 0) break;
@@ -59,7 +60,7 @@ Use run_command to verify the fix. Respond with JSON tool calls. The text conten
       });
 
       for (const toolCall of response.toolCalls) {
-        console.log(`   🔧 ${toolCall.name}`);
+        logger.debug(`Tool: ${toolCall.name}`);
         const result = await this.deps.executeTool(toolCall, state);
 
         messages.push({
@@ -85,7 +86,7 @@ Use run_command to verify the fix. Respond with JSON tool calls. The text conten
       // 1. Auto-Format
       const formatCmd = detectFormatCommand(state.repoPath);
       if (formatCmd) {
-        console.log(`   🔧 Running formatter: ${formatCmd}`);
+        logger.debug(`Running formatter: ${formatCmd}`);
         await this.deps.executeTool({
           id: `verify_fmt_${Date.now()}`,
           name: "run_command",
@@ -96,7 +97,7 @@ Use run_command to verify the fix. Respond with JSON tool calls. The text conten
       // 2. Lint Check
       const lintCmd = detectLintCommand(state.repoPath);
       if (lintCmd) {
-        console.log(`   🔧 Running linter: ${lintCmd}`);
+        logger.debug(`Running linter: ${lintCmd}`);
         const lintResult = await this.deps.executeTool({
           id: `verify_lint_${Date.now()}`,
           name: "run_command",
@@ -106,7 +107,7 @@ Use run_command to verify the fix. Respond with JSON tool calls. The text conten
         state.lintOutput = `STDOUT:\n${lintResult.stdout}\nSTDERR:\n${lintResult.stderr}`;
 
         if (lintResult.exitCode !== 0) {
-          console.log(`   ❌ Linting failed. Backtracking to PLAN.`);
+          logger.warn("Linting failed. Backtracking to PLAN.");
           state.errorLogs.push(`Linting failed: ${lintResult.stderr}`);
           return {
             nextStep: "PLAN",
@@ -114,9 +115,9 @@ Use run_command to verify the fix. Respond with JSON tool calls. The text conten
             cost: lastResponse?.cost
           };
         }
-        console.log(`   ✅ Linting passed.`);
+        logger.debug("Linting passed.");
       } else {
-        console.log(`   ℹ️ No linter detected.`);
+        logger.info("No linter detected.");
       }
     }
 

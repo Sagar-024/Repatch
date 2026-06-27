@@ -3,6 +3,7 @@ import { AgentState } from "../state.js";
 import { createProvider, getToolsForLLM, LLMMessage } from "../../inference/provider.js";
 import { extractKeywords } from "./utils.js";
 import { wrapUserData } from "../../utils/sanitize.js";
+import { logger } from "../../utils/logger.js";
 
 export class ExploreStep implements BaseStep {
   readonly name = "EXPLORE";
@@ -50,13 +51,13 @@ Respond with JSON tool calls. The text content before the tool calls will be tre
     while (iterations < this.deps.maxIterations) {
       if (response.content) {
         state.monologue = response.content;
-        console.log(`\n💭 Thought: ${state.monologue}`);
+        logger.debug(`Thought: ${state.monologue}`);
       }
 
       if (!response.toolCalls || response.toolCalls.length === 0) {
         // If we have no visited files yet, we MUST keep exploring
         if (state.visitedFiles.length === 0) {
-          console.log("   ⚠️ No tool call in EXPLORE, forcing continuation...");
+          logger.warn("No tool call in EXPLORE, forcing continuation...");
           messages.push({
             role: "user" as const,
             content: "You have not visited any files yet. You MUST use 'read_file' to examine the files related to the bug before you can finish this step."
@@ -77,10 +78,10 @@ Respond with JSON tool calls. The text content before the tool calls will be tre
       });
 
       // E4: Parallel Tool Batching
-      console.log(`   🔧 Batching ${response.toolCalls.length} tool calls...`);
+      logger.debug(`Batching ${response.toolCalls.length} tool calls...`);
       const results = await Promise.all(
         response.toolCalls.map(async (toolCall) => {
-          console.log(`      🔧 ${toolCall.name}`);
+          logger.debug(`  ${toolCall.name}`);
           const result = await this.deps.executeTool(toolCall, state);
           return { toolCall, result };
         })
@@ -107,7 +108,7 @@ Respond with JSON tool calls. The text content before the tool calls will be tre
       timestamp: Date.now()
     });
 
-    console.log(`   ✅ Explored ${state.visitedFiles.length} files`);
+    logger.succeed(`Explored ${state.visitedFiles.length} files`);
     
     return {
       nextStep: "REPRODUCE",

@@ -5,6 +5,7 @@ import { getToolsForLLM } from "../../inference/provider.js";
 import * as fs from "fs";
 import * as path from "path";
 import { wrapUserData } from "../../utils/sanitize.js";
+import { logger } from "../../utils/logger.js";
 
 export class ExecuteStep implements BaseStep {
   readonly name: Step = "EXECUTE";
@@ -95,12 +96,12 @@ Apply the fix to the relevant file(s) NOW using 'edit_file'. Respond with JSON t
 
       if (response.content) {
         state.monologue = response.content;
-        console.log(`\n💭 Thought: ${state.monologue}`);
+        logger.debug(`Thought: ${state.monologue}`);
       }
 
       if (!response.toolCalls || response.toolCalls.length === 0) {
         if (appliedChanges === 0 && iterations === 0) {
-          console.log("   ⚠️ No tool call detected, retrying...");
+          logger.warn("No tool call detected, retrying...");
           messages.push({
             role: "user" as const,
             content: "CRITICAL ERROR: No tool call detected. You MUST call 'edit_file' or 'write_file' to apply the fix described in the PLAN. Do not provide text explanations. Respond ONLY with the tool call."
@@ -118,7 +119,7 @@ Apply the fix to the relevant file(s) NOW using 'edit_file'. Respond with JSON t
       });
 
       for (const toolCall of response.toolCalls) {
-        console.log(`   🔧 ${toolCall.name}`);
+        logger.debug(`Tool: ${toolCall.name}`);
         
         let result: any;
         
@@ -133,12 +134,12 @@ Apply the fix to the relevant file(s) NOW using 'edit_file'. Respond with JSON t
               result = await this.deps.executeTool(toolCall, state);
             } else {
               // Try fuzzy match
-              console.log(`   ✨ Attempting Fuzzy Match for ${path.basename(filePath)}...`);
+              logger.debug(`Attempting Fuzzy Match for ${path.basename(filePath)}...`);
               const newContent = this.fuzzyReplace(content, oldSnippet, newSnippet);
               if (newContent) {
                 fs.writeFileSync(filePath, newContent, "utf-8");
                 result = { success: true, fuzzy: true };
-                console.log(`   ✅ Fuzzy Match success!`);
+                logger.debug("Fuzzy Match success!");
               } else {
                 result = { success: false, error: "Snippet not found even with fuzzy matching." };
               }
@@ -154,7 +155,7 @@ Apply the fix to the relevant file(s) NOW using 'edit_file'. Respond with JSON t
           appliedChanges++;
         } else {
           const errorMsg = result?.error || "Unknown error";
-          console.error(`   ❌ Tool failed: ${errorMsg}`);
+          logger.error(`Tool failed: ${errorMsg}`);
           state.errorLogs.push(`Execution tool failed (${toolCall.name}): ${errorMsg}`);
         }
 
