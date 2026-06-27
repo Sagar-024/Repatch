@@ -54,17 +54,18 @@ This file is overwritten at the start of each loop cycle.
 - **Local-only mode improvements** — Docker fallback works but not seamless
 - **Issue triage from GitHub** — only single issue URL, no "fix all good-first-issues"
 
-## 5. Distribution and Packaging — [Polished]
+## 5. Distribution and Packaging — [Production]
 
-**Install:** **Standalone binary available** — `curl -fsSL .../install.sh | bash` (Linux/macOS), `irm .../install.ps1 | iex` (Windows). No Node.js, Docker, or npm required. Also `npm install -g .` works for developers.
+**Install:** **Multiple channels available** —
+- **Homebrew (macOS):** `brew tap Sagar-024/repatch && brew install repatch`
+- **Scoop (Windows):** `scoop bucket add repatch https://github.com/Sagar-024/scoop-repatch && scoop install repatch`
+- **One-line scripts:** `curl -fsSL .../install.sh | bash` (Linux/macOS), `irm .../install.ps1 | iex` (Windows)
+- **GitHub Releases:** Pre-built binaries with SHA256 checksums for every tagged release
+- **npm:** `npm install -g .` for developers
 
-**Binaries:** Pre-built for Windows (52MB), Linux (61MB), macOS (66MB) via esbuild + pkg. Located in `dist/`.
+**Binaries:** Pre-built for Windows (52MB), Linux (61MB), macOS x64 + arm64 (66MB each) via esbuild + pkg. Located in `dist/`.
 
-**Friction Points:**
-- Requires Docker for sandbox (fallback exists but less safe)
-- Requires API key for any LLM (Gemini CLI fallback only for gemini models)
-- No homebrew, scoop (install scripts cover Linux/macOS/Windows)
-- No versioned releases or changelog automation
+**CI/CD:** GitHub Actions release workflow — builds binaries for all platforms, generates checksums, creates GitHub Release, auto-updates Homebrew formula on tag push.
 
 ## 6. Documentation and Onboarding — [Polished]
 
@@ -92,13 +93,14 @@ This file is overwritten at the start of each loop cycle.
 
 ## Priority Decision
 
-**Top Priority: Distribution (Polish) — Homebrew, Scoop, Release Automation**
+**Top Priority: Code Quality — Dead Code Removal, Consistent Logging, Type Safety**
 
 **Reasoning:**
-1. **Adoption multiplier** — Homebrew (macOS) + Scoop (Windows) + GitHub Releases cover 90% of developer install paths
-2. **Low effort, high impact** — Binary already builds; just needs formulae/manifests + release workflow
-3. **Enables "trust but verify"** — Signed releases + checksums for security-conscious users
+1. **Foundation for velocity** — Clean codebase makes all future features easier and safer to implement
+2. **Dead code removal** — `review-agent.ts` (25KB) is unused by main CLI; removing reduces cognitive load
+3. **Consistent logging** — Mix of `console.log` and `logger` across steps makes debugging harder
+4. **Type safety** — `any` in tool handlers and mocks; tightening catches regressions
 
-**Runner-up: Code Quality** — dead code removal (review-agent.ts), consistent logging, type safety improvements
+**Runner-up: User-Facing Features** — parallel multi-issue, local-only mode improvements, issue triage from GitHub
 
-**Runner-up: User-Facing Features** — parallel multi-issue, local-only mode, issue triage from GitHub
+**Runner-up: Documentation** — architecture diagram, API reference, contributing guide, troubleshooting guide
