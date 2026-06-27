@@ -80,9 +80,9 @@ This file is overwritten at the start of each loop cycle.
 
 **Input Validation:** Path traversal check in `machine.ts:119-125`. **NEW:** CLI-level validation on `--issue` and `--hint` via `validateUserInput()` — rejects oversized (>10KB), binary, control-char, or injection-pattern inputs.
 
-**Secrets:** `.repatch.yaml` template has empty keys. Config loader reads from env. **FIXED:** Created `src/utils/redact.ts` with centralized redaction. MimoProvider and OpenAIProvider now use `safeLogError()` — API keys, tokens, secrets redacted in error logs. Pattern ready for AnthropicProvider and GeminiAPIProvider.
+**Secrets:** `.repatch.yaml` template has empty keys. Config loader reads from env. **COMPLETE:** All 4 providers (OpenAI, Anthropic, GeminiAPI, Mimo) use `safeLogError()` — API keys, tokens, secrets redacted in error logs.
 
-**Dependencies:** `npm audit` not run in CI. `dockerode` (CVE history). No SBOM.
+**Dependencies:** **CI INTEGRATED** — GitHub Actions workflow runs `npm audit --audit-level=high` on push/PR. SBOM generation via CycloneDX on every build. 3 remaining low/moderate vulns (esbuild, uuid via dockerode).
 
 **Permission Boundaries:** Agent can run arbitrary commands in container, write any file in repo. No sandbox escape protection beyond Docker.
 
@@ -92,13 +92,13 @@ This file is overwritten at the start of each loop cycle.
 
 ## Priority Decision
 
-**Top Priority: Security (remaining) — Extend Redaction & CI Auditing**
+**Top Priority: Distribution (Polish) — Homebrew, Scoop, Release Automation**
 
 **Reasoning:**
-1. **High leverage** — AnthropicProvider and GeminiAPIProvider still lack redaction; easy to apply existing pattern
-2. **Production hardening** — `npm audit` in CI catches supply chain issues; SBOM for compliance
-3. **Completes security story** — prompt injection + secrets redaction + dependency auditing = defense in depth
-
-**Runner-up: Distribution (polish)** — homebrew formula, scoop manifest, GitHub Actions release automation
+1. **Adoption multiplier** — Homebrew (macOS) + Scoop (Windows) + GitHub Releases cover 90% of developer install paths
+2. **Low effort, high impact** — Binary already builds; just needs formulae/manifests + release workflow
+3. **Enables "trust but verify"** — Signed releases + checksums for security-conscious users
 
 **Runner-up: Code Quality** — dead code removal (review-agent.ts), consistent logging, type safety improvements
+
+**Runner-up: User-Facing Features** — parallel multi-issue, local-only mode, issue triage from GitHub

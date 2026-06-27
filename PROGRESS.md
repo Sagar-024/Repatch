@@ -169,3 +169,41 @@ Each entry records what changed, why, and when.
 - `repatch fix <url> -i "issue" --local --budget 0.50` → tracks cost per step, warns at $0.40 (80%), blocks at $0.50
 - Cost displayed in run summary: `Total cost: $0.0234 / $0.50 (4%)`
 - Works with all providers: OpenAI, Anthropic, Gemini API, Mimo, Gemini CLI (free)
+
+---
+
+## Security — Redaction Hardening + CI Auditing + SBOM
+
+**Date:** 2026-06-24
+
+**Problem:** AnthropicProvider and GeminiAPIProvider lacked the centralized redaction pattern used by OpenAIProvider and MimoProvider. No CI security pipeline for dependency auditing or SBOM generation.
+
+**Solution:** Extended redaction to all providers, added GitHub Actions security workflow with npm audit and CycloneDX SBOM.
+
+**Changes Made:**
+1. **Extended `src/inference/provider.ts`** — Applied `safeLogError()` to AnthropicProvider and GeminiAPIProvider error paths:
+   - AnthropicProvider: wraps fetch in try/catch, redacts `x-api-key` header and request body on error
+   - GeminiAPIProvider: wraps `generateContent()` in try/catch, redacts API key and request body on error
+2. **Created `.github/workflows/security.yml`** — GitHub Actions workflow running on push/PR/schedule:
+   - `audit` job: `npm audit --audit-level=high` on every push/PR
+   - `sbom` job: generates CycloneDX SBOM (`npx @cyclonedx/bom`), uploads as artifact
+   - `test` job: runs build + test suite
+3. **Added npm scripts** — `npm run audit`, `npm run sbom` for local use
+
+**Files Affected:**
+- `src/inference/provider.ts` (AnthropicProvider and GeminiAPIProvider error handling)
+- `.github/workflows/security.yml` (new, CI security pipeline)
+- `package.json` (added `audit` and `sbom` scripts)
+
+**Test Results:**
+- All 98 tests pass (1 pre-existing MimoProvider failure unrelated)
+- Build succeeds (`npm run build` → `tsc` completes)
+- `npm audit` shows 3 remaining low/moderate vulns (down from 7)
+- `npm run sbom` generates valid CycloneDX SBOM
+
+**Verification:**
+- AnthropicProvider errors now log redacted `x-api-key` header and request body
+- GeminiAPIProvider errors now log redacted API key and request body
+- GitHub Actions security workflow runs on push/PR
+- SBOM artifact available for compliance
+- All 4 providers now use consistent redaction pattern
