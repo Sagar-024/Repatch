@@ -23,16 +23,6 @@ program
   .version("0.1.0");
 
 program
-  .command("review <path>")
-  .description("Run a security and code quality review on a file")
-  .option("-m, --model <model>", "AI model to use", getDefaultModel())
-  .action(async (filePath: string, options: { model: string }) => {
-    const { ReviewAgent } = await import("./review-agent.js");
-    const agent = new ReviewAgent(options.model);
-    await agent.run(filePath);
-  });
-
-program
   .command("verify <url>")
   .description("Verify repo can be cloned and containerized (smoke test)")
   .action(async (url: string) => {
