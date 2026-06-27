@@ -5,6 +5,7 @@ interface GitHubIssue {
   title: string;
   body: string;
   state: string;
+  labels: Array<{ name: string }>;
 }
 
 export interface GitHubPR {
@@ -187,4 +188,48 @@ export function parseRepoUrl(url: string): { owner: string; repo: string } {
 
 export function hasGitHubToken(): boolean {
   return !!process.env.GH_TOKEN;
+}
+
+export async function listIssues(
+  repoUrl: string,
+  options: { labels?: string[]; state?: "open" | "closed" | "all"; perPage?: number } = {}
+): Promise<GitHubIssue[]> {
+  const token = process.env.GH_TOKEN;
+  const { owner, repo } = parseRepoUrl(repoUrl);
+  const labels = options.labels?.join(",") || "";
+  const state = options.state || "open";
+  const perPage = options.perPage || 30;
+
+  const params = new URLSearchParams({
+    state,
+    per_page: String(perPage),
+    ...(labels && { labels }),
+  });
+
+  const response = await fetch(
+    `https://api.github.com/repos/${owner}/${repo}/issues?${params}`,
+    {
+      headers: {
+        Authorization: token ? `Bearer ${token}` : "",
+        Accept: "application/vnd.github.v3+json"
+      }
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Failed to list issues: ${response.statusText}`);
+  }
+
+  const issues = await response.json() as any[];
+  // Filter out pull requests (they appear in issues API but have pull_request property)
+  return issues.filter(i => !i.pull_request);
+}
+
+export async function getGoodFirstIssues(repoUrl: string, max: number = 10): Promise<GitHubIssue[]> {
+  const issues = await listIssues(repoUrl, { 
+    labels: ["good first issue", "good-first-issue", "help wanted", "help-wanted"],
+    state: "open",
+    perPage: max * 2 // fetch extra to account for filtering
+  });
+  return issues.slice(0, max);
 }

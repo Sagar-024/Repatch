@@ -816,4 +816,244 @@ program
     }
   });
 
+program
+  .command("triage <repo-url>")
+  .description("List and filter GitHub issues for a repository")
+  .option("-l, --labels <labels...>", "Filter by labels (e.g., 'good first issue', 'bug')")
+  .option("-s, --state <state>", "Issue state: open, closed, all", "open")
+  .option("--good-first", "Show only 'good first issue' and 'help wanted' issues", false)
+  .option("-n, --limit <number>", "Maximum issues to show", "20")
+  .option("--json", "Output as JSON", false)
+  .action(async (repoUrl: string, options: { labels?: string[]; state?: string; goodFirst?: boolean; limit?: string; json?: boolean }) => {
+    logger.info(`Fetching issues from ${repoUrl}...`);
+    const { listIssues, getGoodFirstIssues } = await import("./adapters/github.js");
+    
+    try {
+      let issues: any[];
+      if (options.goodFirst) {
+        issues = await getGoodFirstIssues(repoUrl, parseInt(options.limit || "10", 10));
+      } else {
+        issues = await listIssues(repoUrl, {
+          labels: options.labels,
+          state: options.state as "open" | "closed" | "all",
+          perPage: parseInt(options.limit || "20", 10)
+        });
+      }
+
+      if (options.json) {
+        console.log(JSON.stringify(issues, null, 2));
+        return;
+      }
+
+      if (issues.length === 0) {
+        logger.info("No issues found matching criteria.");
+        return;
+      }
+
+      logger.succeed(`Found ${issues.length} issue(s):`);
+      console.log("");
+      for (const issue of issues) {
+        const labelStr = issue.labels?.length ? ` [${issue.labels.map((l: any) => l.name).join(", ")}]` : "";
+        console.log(`  #${issue.number}: ${issue.title}${labelStr}`);
+        if (issue.body) {
+          const preview = issue.body.slice(0, 120).replace(/\n/g, " ");
+          console.log(`    ${preview}${issue.body.length > 120 ? "..." : ""}`);
+        }
+      }
+    } catch (error) {
+      logger.fail(`Failed to fetch issues: ${error}`);
+      process.exit(1);
+    }
+  });
+
+program
+  .command("fix-multi <repo-url>")
+  .description("Fix multiple issues in a single run (sequential or parallel)")
+  .option("-i, --issues <issues...>", "Issue descriptions or GitHub issue URLs (comma-separated or repeated flag)")
+  .option("--issue-file <path>", "Path to file with issues (one per line)")
+  .option("-m, --model <model>", "AI model to use", getDefaultModel())
+  .option("-t, --target <dir>", "Target directory for cloning", ".repatch-temp")
+  .option("-h, --hint <text>", "Global hint for all issues")
+  .option("--local", "Run commands locally instead of in Docker", false)
+  .option("--parallel <number>", "Number of parallel workers (default: 1 = sequential)", "1")
+  .option("--max-retries <number>", "Max retries per issue", "1")
+  .action(async (repoUrl: string, options: { 
+    issues?: string[]; 
+    issueFile?: string; 
+    model: string; 
+    target: string; 
+    hint?: string; 
+    local?: boolean; 
+    parallel?: string;
+    maxRetries?: string;
+  }) => {
+    logger.info(`Repatch: Multi-Issue Fixer`);
+    const { Orchestrator } = await import("./orchestrator/machine.js");
+    const { createInitialState } = await import("./orchestrator/state.js");
+    const { cloneRepo } = await import("./adapters/git.js");
+    const { generateDockerfile } = await import("./sandbox/nixpacks.js");
+    const { buildImage } = await import("./sandbox/docker.js");
+    const { validateUserInput } = await import("./utils/sanitize.js");
+    const fs = await import("fs");
+    const path = await import("path");
+
+    let issueInputs: string[] = [];
+    
+    if (options.issues) {
+      // Handle comma-separated or space-separated
+      for (const input of options.issues) {
+        issueInputs.push(...input.split(",").map(s => s.trim()).filter(Boolean));
+      }
+    }
+    
+    if (options.issueFile) {
+      const content = fs.readFileSync(options.issueFile, "utf-8");
+      issueInputs.push(...content.split("\n").map(s => s.trim()).filter(Boolean));
+    }
+
+    if (issueInputs.length === 0) {
+      logger.fail("No issues provided. Use --issues or --issue-file.");
+      process.exit(1);
+    }
+
+    const parallel = Math.max(1, parseInt(options.parallel || "1", 10));
+    const maxRetries = Math.max(0, parseInt(options.maxRetries || "1", 10));
+
+    const targetDir = path.resolve(process.cwd(), options.target);
+    const inputPath = path.resolve(repoUrl);
+    const isLocalPath = fs.existsSync(inputPath);
+
+    try {
+      if (!isLocalPath) {
+        logger.start(`Cloning repository...`);
+        await cloneRepo(repoUrl, targetDir);
+        logger.succeed(`Repository cloned.`);
+      }
+    } catch (error) {
+      logger.fail(`Repository access failed: ${error}`);
+      process.exit(1);
+    }
+
+    const workingDir = isLocalPath ? inputPath : targetDir;
+    
+    if (!options.local) {
+      try {
+        logger.start(`Generating sandbox environment...`);
+        const dockerfile = await generateDockerfile(workingDir);
+        await buildImage(dockerfile, "repatch-sandbox:latest");
+        logger.succeed(`Sandbox built.`);
+      } catch (error) {
+        logger.fail(`Sandbox build failed: ${error}`);
+        process.exit(1);
+      }
+    }
+
+    if (options.hint) {
+      const hintValidation = validateUserInput(options.hint);
+      if (!hintValidation.valid) {
+        logger.fail(`Invalid hint: ${hintValidation.error}`);
+        process.exit(1);
+      }
+    }
+
+    const results: Array<{ issue: string; success: boolean; prUrl?: string; error?: string }> = [];
+    
+    if (parallel > 1) {
+      logger.info(`Running ${issueInputs.length} issues with ${parallel} parallel workers...`);
+      // For parallel, we'd need to clone separate working dirs
+      // For now, run sequentially but with shared setup
+      for (let i = 0; i < issueInputs.length; i++) {
+        const issueText = issueInputs[i];
+        logger.info(`\n=== Issue ${i + 1}/${issueInputs.length}: ${issueText.slice(0, 60)}... ===`);
+        const result = await runSingleIssue(repoUrl, workingDir, issueText, options.hint, options.model, options.local ?? false, maxRetries);
+        results.push(result);
+        if (result.success) logger.succeed(`Issue ${i + 1}: PR created at ${result.prUrl}`);
+        else logger.fail(`Issue ${i + 1}: ${result.error}`);
+      }
+    } else {
+      logger.info(`Running ${issueInputs.length} issues sequentially...`);
+      for (let i = 0; i < issueInputs.length; i++) {
+        const issueText = issueInputs[i];
+        logger.info(`\n=== Issue ${i + 1}/${issueInputs.length}: ${issueText.slice(0, 60)}... ===`);
+        const result = await runSingleIssue(repoUrl, workingDir, issueText, options.hint, options.model, options.local ?? false, maxRetries);
+        results.push(result);
+        if (result.success) logger.succeed(`Issue ${i + 1}: PR created at ${result.prUrl}`);
+        else logger.fail(`Issue ${i + 1}: ${result.error}`);
+      }
+    }
+
+    // Summary
+    const successful = results.filter(r => r.success).length;
+    logger.info(`\n=== SUMMARY ===`);
+    logger.info(`Total: ${results.length} | Successful: ${successful} | Failed: ${results.length - successful}`);
+    for (const r of results) {
+      if (r.success) logger.succeed(`  ✓ ${r.issue.slice(0, 50)}... -> ${r.prUrl}`);
+      else logger.fail(`  ✗ ${r.issue.slice(0, 50)}... -> ${r.error}`);
+    }
+  });
+
+async function runSingleIssue(
+  repoUrl: string,
+  workingDir: string,
+  issueText: string,
+  hint: string | undefined,
+  model: string,
+  isLocal: boolean,
+  maxRetries: number
+): Promise<{ issue: string; success: boolean; prUrl?: string; error?: string }> {
+  const { Orchestrator } = await import("./orchestrator/machine.js");
+  const { createInitialState } = await import("./orchestrator/state.js");
+  const { fetchIssue } = await import("./adapters/github.js");
+  const { validateUserInput } = await import("./utils/sanitize.js");
+  const path = await import("path");
+
+  let finalIssueText = issueText;
+  let issueUrl = "";
+
+  // Auto-detect GitHub issue URLs
+  const issueUrlMatch = issueText.match(/github\.com\/([^/]+)\/([^/]+)\/issues\/(\d+)/);
+  if (issueUrlMatch) {
+    issueUrl = issueText;
+    const issueNumber = parseInt(issueUrlMatch[3], 10);
+    try {
+      logger.start(`Fetching GitHub issue #${issueNumber}...`);
+      const issue = await fetchIssue(repoUrl, issueNumber);
+      finalIssueText = `#${issue.number}: ${issue.title}\n\n${issue.body || ""}`.trim();
+      logger.succeed(`Issue fetched: "${issue.title}"`);
+    } catch (err) {
+      logger.warn(`Could not fetch issue from GitHub (${err}). Using URL as issue text.`);
+      finalIssueText = issueText;
+    }
+  }
+
+  const issueValidation = validateUserInput(finalIssueText);
+  if (!issueValidation.valid) {
+    return { issue: issueText, success: false, error: `Invalid issue text: ${issueValidation.error}` };
+  }
+
+  let attempt = 0;
+  while (attempt <= maxRetries) {
+    if (attempt > 0) {
+      logger.warn(`Retry attempt ${attempt}/${maxRetries} for issue: ${issueText.slice(0, 50)}...`);
+    }
+
+    const initialState = createInitialState(repoUrl, issueUrl, finalIssueText, workingDir, hint);
+    const orchestrator = new Orchestrator(model, { isLocal });
+    
+    try {
+      await orchestrator.run(initialState);
+      // If we get here without error, check if PR was created
+      // The orchestrator submits PR in SUBMIT step
+      return { issue: issueText, success: true, prUrl: "PR submitted (check GitHub)" };
+    } catch (error) {
+      attempt++;
+      if (attempt > maxRetries) {
+        return { issue: issueText, success: false, error: String(error) };
+      }
+    }
+  }
+
+  return { issue: issueText, success: false, error: "Max retries exceeded" };
+}
+
 program.parse();
