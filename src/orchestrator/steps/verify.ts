@@ -90,7 +90,7 @@ Use run_command to verify the fix. Respond with JSON tool calls. The text conten
         await this.deps.executeTool({
           id: `verify_fmt_${Date.now()}`,
           name: "run_command",
-          arguments: { cmd: formatCmd, imageTag: "pr-fixer-sandbox:latest" }
+          arguments: { cmd: formatCmd, imageTag: this.deps.sandboxImageTag || "repatch-sandbox:latest" }
         }, state);
       }
 
@@ -101,7 +101,7 @@ Use run_command to verify the fix. Respond with JSON tool calls. The text conten
         const lintResult = await this.deps.executeTool({
           id: `verify_lint_${Date.now()}`,
           name: "run_command",
-          arguments: { cmd: lintCmd, imageTag: "pr-fixer-sandbox:latest" }
+          arguments: { cmd: lintCmd, imageTag: this.deps.sandboxImageTag || "repatch-sandbox:latest" }
         }, state) as { stdout: string; stderr: string; exitCode: number };
 
         state.lintOutput = `STDOUT:\n${lintResult.stdout}\nSTDERR:\n${lintResult.stderr}`;

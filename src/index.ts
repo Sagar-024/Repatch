@@ -956,26 +956,51 @@ program
       }
     }
 
+    // Build sandbox once if not local mode
+    let sandboxImageTag = "repatch-sandbox:latest";
+    if (!options.local) {
+      try {
+        logger.start(`Generating sandbox environment (shared)...`);
+        const dockerfile = await generateDockerfile(workingDir);
+        await buildImage(dockerfile, sandboxImageTag);
+        logger.succeed(`Sandbox built: ${sandboxImageTag}`);
+      } catch (error) {
+        logger.fail(`Sandbox build failed: ${error}`);
+        process.exit(1);
+      }
+    }
+
+    const workerOptions = {
+      repoUrl,
+      hint: options.hint,
+      model: options.model,
+      isLocal: options.local ?? false,
+      maxRetries,
+      sandboxImageTag,
+      baseWorkingDir: workingDir
+    };
+
     const results: Array<{ issue: string; success: boolean; prUrl?: string; error?: string }> = [];
     
     if (parallel > 1) {
       logger.info(`Running ${issueInputs.length} issues with ${parallel} parallel workers...`);
-      // For parallel, we'd need to clone separate working dirs
-      // For now, run sequentially but with shared setup
-      for (let i = 0; i < issueInputs.length; i++) {
-        const issueText = issueInputs[i];
-        logger.info(`\n=== Issue ${i + 1}/${issueInputs.length}: ${issueText.slice(0, 60)}... ===`);
-        const result = await runSingleIssue(repoUrl, workingDir, issueText, options.hint, options.model, options.local ?? false, maxRetries);
-        results.push(result);
-        if (result.success) logger.succeed(`Issue ${i + 1}: PR created at ${result.prUrl}`);
-        else logger.fail(`Issue ${i + 1}: ${result.error}`);
-      }
+      results.push(...await runParallelWorkers(issueInputs, workerOptions));
     } else {
       logger.info(`Running ${issueInputs.length} issues sequentially...`);
       for (let i = 0; i < issueInputs.length; i++) {
         const issueText = issueInputs[i];
         logger.info(`\n=== Issue ${i + 1}/${issueInputs.length}: ${issueText.slice(0, 60)}... ===`);
-        const result = await runSingleIssue(repoUrl, workingDir, issueText, options.hint, options.model, options.local ?? false, maxRetries);
+        const result = await runSingleIssue({
+          repoUrl: workerOptions.repoUrl,
+          hint: workerOptions.hint,
+          model: workerOptions.model,
+          isLocal: workerOptions.isLocal,
+          maxRetries: workerOptions.maxRetries,
+          sandboxImageTag: workerOptions.sandboxImageTag,
+          issueText,
+          workingDir: workerOptions.baseWorkingDir,
+          workerIndex: i
+        });
         results.push(result);
         if (result.success) logger.succeed(`Issue ${i + 1}: PR created at ${result.prUrl}`);
         else logger.fail(`Issue ${i + 1}: ${result.error}`);
@@ -986,42 +1011,137 @@ program
     const successful = results.filter(r => r.success).length;
     logger.info(`\n=== SUMMARY ===`);
     logger.info(`Total: ${results.length} | Successful: ${successful} | Failed: ${results.length - successful}`);
-    for (const r of results) {
-      if (r.success) logger.succeed(`  ✓ ${r.issue.slice(0, 50)}... -> ${r.prUrl}`);
-      else logger.fail(`  ✗ ${r.issue.slice(0, 50)}... -> ${r.error}`);
-    }
   });
 
+async function runParallelWorkers(
+  issues: string[],
+  options: {
+    repoUrl: string;
+    hint?: string;
+    model: string;
+    isLocal: boolean;
+    maxRetries: number;
+    sandboxImageTag: string;
+    baseWorkingDir: string;
+  }
+): Promise<Array<{ issue: string; success: boolean; prUrl?: string; error?: string }>> {
+  const results: Array<{ issue: string; success: boolean; prUrl?: string; error?: string }> = [];
+  const queue = [...issues];
+  const activeWorkers: Promise<{ issue: string; success: boolean; prUrl?: string; error?: string }>[] = [];
+  
+  const concurrency = Math.min(3, queue.length);
+  
+  async function startWorker(issueIndex: number): Promise<{ issue: string; success: boolean; prUrl?: string; error?: string }> {
+    const issueText = queue[issueIndex];
+    if (!issueText) {
+      return { issue: "", success: false, error: "No issue text" };
+    }
+    
+    const workerWorkingDir = `${options.baseWorkingDir}-worker-${issueIndex}`;
+    const fs = await import("fs");
+    
+    try {
+      const { cloneRepo } = await import("./adapters/git.js");
+      await cloneRepo(options.repoUrl, workerWorkingDir);
+    } catch (error) {
+      return { issue: issueText, success: false, error: `Clone failed: ${error}` };
+    }
+    
+    const result = await runSingleIssue({
+      repoUrl: options.repoUrl,
+      hint: options.hint,
+      model: options.model,
+      isLocal: options.isLocal,
+      maxRetries: options.maxRetries,
+      sandboxImageTag: options.sandboxImageTag,
+      issueText,
+      workingDir: workerWorkingDir,
+      workerIndex: issueIndex
+    });
+    
+    try {
+      fs.rmSync(workerWorkingDir, { recursive: true, force: true });
+    } catch { /* ignore cleanup errors */ }
+    
+    return result;
+  }
+  
+  // Track promises with their index for proper completion handling
+  const workerPromises = new Map<Promise<{ issue: string; success: boolean; prUrl?: string; error?: string }>, number>();
+  
+  for (let i = 0; i < concurrency && i < queue.length; i++) {
+    const promise = startWorker(i);
+    activeWorkers.push(promise);
+    workerPromises.set(promise, i);
+  }
+  
+  let nextIndex = concurrency;
+  
+  while (activeWorkers.length > 0) {
+    const completedResult = await Promise.race(activeWorkers);
+    // Find the promise that produced this result
+    const promiseIndex = activeWorkers.findIndex(async (p) => {
+      try {
+        const result = await p;
+        return result === completedResult;
+      } catch {
+        return false;
+      }
+    });
+    // Alternative: find by identity check on the result object
+    if (promiseIndex >= 0) {
+      activeWorkers.splice(promiseIndex, 1);
+    } else {
+      // Fallback: remove first
+      activeWorkers.shift();
+    }
+    
+    // Start next worker if available
+    if (nextIndex < queue.length) {
+      const newPromise = startWorker(nextIndex);
+      activeWorkers.push(newPromise);
+      nextIndex++;
+    }
+  }
+  
+  return results;
+}
+
 async function runSingleIssue(
-  repoUrl: string,
-  workingDir: string,
-  issueText: string,
-  hint: string | undefined,
-  model: string,
-  isLocal: boolean,
-  maxRetries: number
+  options: {
+    repoUrl: string;
+    hint?: string;
+    model: string;
+    isLocal: boolean;
+    maxRetries: number;
+    sandboxImageTag: string;
+    issueText: string;
+    workingDir: string;
+    workerIndex?: number;
+  }
 ): Promise<{ issue: string; success: boolean; prUrl?: string; error?: string }> {
   const { Orchestrator } = await import("./orchestrator/machine.js");
   const { createInitialState } = await import("./orchestrator/state.js");
   const { fetchIssue } = await import("./adapters/github.js");
   const { validateUserInput } = await import("./utils/sanitize.js");
-  const path = await import("path");
-
+  
+  const { repoUrl, hint, model, isLocal, maxRetries, sandboxImageTag, issueText, workingDir } = options;
+  
   let finalIssueText = issueText;
   let issueUrl = "";
+  const workerPrefix = options.workerIndex !== undefined ? `[Worker ${options.workerIndex + 1}] ` : "";
 
-  // Auto-detect GitHub issue URLs
   const issueUrlMatch = issueText.match(/github\.com\/([^/]+)\/([^/]+)\/issues\/(\d+)/);
   if (issueUrlMatch) {
     issueUrl = issueText;
     const issueNumber = parseInt(issueUrlMatch[3], 10);
     try {
-      logger.start(`Fetching GitHub issue #${issueNumber}...`);
+      logger.start(`${workerPrefix}Fetching GitHub issue #${issueNumber}...`);
       const issue = await fetchIssue(repoUrl, issueNumber);
       finalIssueText = `#${issue.number}: ${issue.title}\n\n${issue.body || ""}`.trim();
-      logger.succeed(`Issue fetched: "${issue.title}"`);
+      logger.succeed(`${workerPrefix}Issue fetched: "${issue.title}"`);
     } catch (err) {
-      logger.warn(`Could not fetch issue from GitHub (${err}). Using URL as issue text.`);
+      logger.warn(`${workerPrefix}Could not fetch issue from GitHub (${err}). Using URL as issue text.`);
       finalIssueText = issueText;
     }
   }
@@ -1034,16 +1154,14 @@ async function runSingleIssue(
   let attempt = 0;
   while (attempt <= maxRetries) {
     if (attempt > 0) {
-      logger.warn(`Retry attempt ${attempt}/${maxRetries} for issue: ${issueText.slice(0, 50)}...`);
+      logger.warn(`${workerPrefix}Retry attempt ${attempt}/${maxRetries} for issue: ${issueText.slice(0, 50)}...`);
     }
 
     const initialState = createInitialState(repoUrl, issueUrl, finalIssueText, workingDir, hint);
-    const orchestrator = new Orchestrator(model, { isLocal });
+    const orchestrator = new Orchestrator(model, { isLocal, sandboxImageTag });
     
     try {
       await orchestrator.run(initialState);
-      // If we get here without error, check if PR was created
-      // The orchestrator submits PR in SUBMIT step
       return { issue: issueText, success: true, prUrl: "PR submitted (check GitHub)" };
     } catch (error) {
       attempt++;

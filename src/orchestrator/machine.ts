@@ -30,11 +30,13 @@ export class Orchestrator implements StateMachine {
   private isLocal: boolean;
   private budget?: Budget;
   private localContextInitialized = false;
+  private sandboxImageTag: string;
 
-  constructor(model?: string, options: { maxIterationsPerStep?: number; isLocal?: boolean; budget?: number } = {}) {
+  constructor(model?: string, options: { maxIterationsPerStep?: number; isLocal?: boolean; budget?: number; sandboxImageTag?: string } = {}) {
     this.model = model || getDefaultModel();
     this.maxIterationsPerStep = options.maxIterationsPerStep || 5;
     this.isLocal = options.isLocal || false;
+    this.sandboxImageTag = options.sandboxImageTag || "repatch-sandbox:latest";
     if (options.budget) {
       this.budget = new Budget(options.budget);
     }
