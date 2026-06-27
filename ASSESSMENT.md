@@ -52,10 +52,16 @@ This file is overwritten at the start of each loop cycle.
 - `repatch triage <repo-url> --good-first` — list "good first issue" and "help wanted" issues
 - `repatch fix-multi <repo-url> --issues "issue1,issue2" --parallel 2` — fix multiple issues sequentially/parallel
 - `getGoodFirstIssues()` / `listIssues()` in GitHub adapter for programmatic access
+- `--local` flag on `fix`, `reproduce`, `resume`, `pr` — native execution without Docker
+
+**Local Execution (IMPLEMENTED):**
+- `run_local_command` tool — executes commands using Nixpacks-detected toolchain (Node, Python, Go, Rust, etc.)
+- Automatic dependency installation via `npm install`, `pip install`, `go mod download`, `cargo build`, etc.
+- Language detection via Nixpacks (with fallback heuristics for 8 languages)
+- `--local` mode fully functional for sandboxed execution
 
 **Missing (High Value):**
 - **Parallel multi-issue (full isolation)** — each issue needs separate working dir for true parallelism
-- **Local-only mode improvements** — Docker fallback works but not seamless
 
 ## 5. Distribution and Packaging — [Production]
 
@@ -96,14 +102,12 @@ This file is overwritten at the start of each loop cycle.
 
 ## Priority Decision
 
-**Top Priority: Local-Only Mode Improvements — Native Tooling + Nixpacks Detection**
+**Top Priority: Parallel Multi-Issue — Worker Pool + Shared Sandbox Setup**
 
 **Reasoning:**
-1. **Removes biggest adoption blocker** — Docker requirement stops many users (CI, restricted environments, Windows without WSL)
-2. **Leverages existing Nixpacks** — Already detects language/build; just needs native execution path
-3. **Enables CI/CD integration** — GitHub Actions runners often lack Docker-in-Docker privileges
-
-**Runner-up: Parallel Multi-Issue** — Shared sandbox setup + worker pool for concurrent fixes
+1. **Throughput multiplier** — Currently sequential; true parallelism needs isolated working dirs + shared sandbox
+2. **High leverage** — Leverages existing `fix-multi` command; just adds `--parallel` with proper isolation
+3. **Enables "fix all good-first-issues"** — Combined with `triage --good-first`, creates killer feature for maintainers
 
 **Runner-up: Documentation** — architecture diagram, API reference, contributing guide, troubleshooting
 
