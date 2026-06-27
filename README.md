@@ -207,11 +207,11 @@ npm run test:coverage       # With coverage report
 
 ## Known Limitations
 
-- **No cost tracking** — LLM calls have no token budget or spend monitoring
-- **Checkpoint resume not implemented** — persistence saves state but doesn't support resuming a crashed run
 - **Gemini CLI tool parsing** — uses multi-strategy parsing (code blocks → full JSON → regex) but may still struggle with deeply nested tool arguments
 - **Sandbox is per-run** — no shared container pool or caching between runs
 - **Language detection** — fallback heuristics cover 8 languages but Nixpacks (when installed) handles more
+- **No plugin system** — custom steps/tools require modifying source code
+- **No event bus** — limited observability hooks for external monitoring
 
 ---
 
