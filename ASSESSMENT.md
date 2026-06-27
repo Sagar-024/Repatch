@@ -33,15 +33,15 @@ This file is overwritten at the start of each loop cycle.
 
 ## 3. Code Quality and Production Readiness — [Functional]
 
-**Tests:** 71 tests, 70 passing. 1 failure (MimoProvider test requires API key). Coverage unknown.
+**Tests:** 98 tests passing (1 pre-existing failure: MimoProvider requires API key). Coverage unknown.
 
-**Types:** Strong TypeScript throughout. Zod schemas for config. `any` used in tool handlers and some mocks.
+**Types:** Strong TypeScript throughout. Zod schemas for config. Minimal `any` usage.
 
 **Error Handling:** Consistent try/catch with error logging. But: some silent failures (e.g., JSON parse in UNDERSTAND falls back silently).
 
-**Dead Code:** `review-agent.ts` (25KB) appears unused by main CLI. `simulate_review.ts` in tests.
+**Dead Code:** **REMOVED** — `review-agent.ts` (25KB) and `simulate_review.ts` deleted; `review` CLI command removed.
 
-**Patterns:** Inconsistent — some steps use `console.log`, others use `logger`. Mix of `import` and `await import().
+**Patterns:** **CONSISTENT** — All orchestrator steps now use `logger` (spinner + colored output) instead of mixed `console.log`/`logger`. Internal debugging via `logger.debug` (DEBUG=true).
 
 ## 4. User-Facing Features — [Functional]
 
@@ -93,14 +93,13 @@ This file is overwritten at the start of each loop cycle.
 
 ## Priority Decision
 
-**Top Priority: Code Quality — Dead Code Removal, Consistent Logging, Type Safety**
+**Top Priority: User-Facing Features — Parallel Multi-Issue, Local-Only Mode, Issue Triage**
 
 **Reasoning:**
-1. **Foundation for velocity** — Clean codebase makes all future features easier and safer to implement
-2. **Dead code removal** — `review-agent.ts` (25KB) is unused by main CLI; removing reduces cognitive load
-3. **Consistent logging** — Mix of `console.log` and `logger` across steps makes debugging harder
-4. **Type safety** — `any` in tool handlers and mocks; tightening catches regressions
+1. **Core value multiplier** — Currently single-issue per run; parallel execution would dramatically increase throughput for teams
+2. **Local-only mode** — Docker dependency is a blocker for some environments; seamless local execution (Nixpacks detection + native tooling) removes this
+3. **Issue triage** — "Fix all good-first-issues" is a killer feature that directly targets open-source maintainers
 
-**Runner-up: User-Facing Features** — parallel multi-issue, local-only mode improvements, issue triage from GitHub
+**Runner-up: Documentation** — architecture diagram, API reference for extending tools/steps, contributing guide, troubleshooting guide
 
-**Runner-up: Documentation** — architecture diagram, API reference, contributing guide, troubleshooting guide
+**Runner-up: Architecture** — plugin system for custom steps/tools, event bus for observability, decouple steps from provider
