@@ -1,11 +1,12 @@
 
 import { AgentState, Step, HistoryEntry, createInitialState } from "./state.js";
 import { getDefaultModel, ToolCall, LLMResponse } from "../inference/provider.js";
-import { getTool } from "../tools/registry.js";
+import { getTool, setLocalContext, getLocalContext } from "../tools/registry.js";
 import { logger } from "../utils/logger.js";
 import * as fs from "fs";
 import * as path from "path";
 import { Budget, formatCost } from "../utils/cost.js";
+import { setupLocalEnvironment } from "../sandbox/local.js";
 
 import { BaseStep, StepDependencies } from "./steps/base.js";
 import { UnderstandStep } from "./steps/understand.js";
@@ -28,6 +29,7 @@ export class Orchestrator implements StateMachine {
   private persistence?: PersistenceMiddleware;
   private isLocal: boolean;
   private budget?: Budget;
+  private localContextInitialized = false;
 
   constructor(model?: string, options: { maxIterationsPerStep?: number; isLocal?: boolean; budget?: number } = {}) {
     this.model = model || getDefaultModel();
@@ -36,6 +38,16 @@ export class Orchestrator implements StateMachine {
     if (options.budget) {
       this.budget = new Budget(options.budget);
     }
+  }
+
+  private async ensureLocalContext(repoPath: string): Promise<void> {
+    if (!this.isLocal || this.localContextInitialized) return;
+    
+    logger.start(`Setting up local execution environment...`);
+    const context = await setupLocalEnvironment(repoPath);
+    setLocalContext(context);
+    this.localContextInitialized = true;
+    logger.succeed(`Local environment ready (${context.plan.language})`);
   }
 
   private checkBudget(): { ok: boolean; warning?: string; error?: string } {
@@ -108,6 +120,16 @@ export class Orchestrator implements StateMachine {
   }
 
   private async executeTool(toolCall: ToolCall, context: { repoPath: string }, state: AgentState): Promise<unknown> {
+    // In local mode, redirect run_command to run_local_command
+    if (this.isLocal && toolCall.name === "run_command") {
+      const localTool = getTool("run_local_command");
+      if (localTool) {
+        const args = { ...toolCall.arguments, repoPath: context.repoPath };
+        logger.debug(`Args (local): ${JSON.stringify(args).slice(0, 100)}...`);
+        return await localTool.handler(args);
+      }
+    }
+
     const tool = getTool(toolCall.name);
     if (!tool) {
       return { error: `Tool not found: ${toolCall.name}` };
@@ -218,9 +240,15 @@ export class Orchestrator implements StateMachine {
     logger.info(`Starting Autonomous PR Fixer`);
     logger.info(`Repo: ${state.repoUrl}`);
     logger.info(`Issue: ${state.issueText.slice(0, 80)}...`);
+    logger.info(`Mode: ${this.isLocal ? "Local execution" : "Docker sandbox"}`);
 
     if (this.budget) {
       logger.info(`Budget: ${formatCost(this.budget.limitDollars)}`);
+    }
+
+    // Initialize local execution environment if needed
+    if (this.isLocal) {
+      await this.ensureLocalContext(state.repoPath);
     }
 
     const { generateFileTree } = await import("./utils.js");

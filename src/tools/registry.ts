@@ -3,8 +3,19 @@
 import { listFiles, readFile, grepSearch, FileResult, GrepResult, editFile, createReproductionTest } from "./filesystem.js";
 
 import { runInContainer, CommandResult } from "../sandbox/docker.js";
+import { setupLocalEnvironment, runLocalCommand, LocalExecutionContext } from "../sandbox/local.js";
 import * as fs from "fs";
 import * as path from "path";
+
+let localContext: LocalExecutionContext | null = null;
+
+export function setLocalContext(context: LocalExecutionContext | null) {
+  localContext = context;
+}
+
+export function getLocalContext(): LocalExecutionContext | null {
+  return localContext;
+}
 
 export interface Tool {
   name: string;
@@ -79,6 +90,28 @@ export const tools: Tool[] = [
     },
     handler: async (args: { imageTag: string; cmd: string; repoPath?: string }): Promise<CommandResult> =>
       runInContainer(args.imageTag, args.cmd, args.repoPath)
+  },
+
+  {
+    name: "run_local_command",
+    description: "Run a command locally on the host machine (outside Docker). Uses Nixpacks-detected environment.",
+    parameters: {
+      type: "object",
+      properties: {
+        cmd: { type: "string", description: "The command to run locally" },
+        repoPath: { type: "string", description: "The working directory path" }
+      },
+      required: ["cmd", "repoPath"]
+    },
+    handler: async (args: { cmd: string; repoPath: string }): Promise<CommandResult> => {
+      if (!localContext || localContext.repoPath !== args.repoPath) {
+        const { setupLocalEnvironment } = await import("../sandbox/local.js");
+        const ctx = await setupLocalEnvironment(args.repoPath);
+        setLocalContext(ctx);
+      }
+      const result = await runLocalCommand(localContext!, args.cmd);
+      return { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode };
+    }
   },
 
   {
