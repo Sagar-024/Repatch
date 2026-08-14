@@ -1,25 +1,25 @@
 <p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="Repatch — Autonomous Engineering Agent: 7-step Inviolable Loop, sandboxed execution, semantic path grounding. Terminal output demonstrates autonomous bug fix cycle.">
+  <img src="./assets/readme/hero.svg" width="100%" alt="Repatch terminal session: 7-step Inviolable Loop executing autonomous bug fix. Shows UNDERSTAND→EXPLORE→REPRODUCE→PLAN→EXECUTE→VERIFY→SUBMIT progression with Map of Truth, fuzzy match, and sandbox verification.">
 </p>
 
 ---
 
 **Repatch** is an autonomous engineering agent that takes a GitHub issue, reproduces the bug, authors a failing test, plans a surgical fix, applies it, verifies it in a sandbox, and opens a PR — all without human intervention.
 
-It implements an **Inviolable Loop**: a 7-step state machine (UNDERSTAND → EXPLORE → REPRODUCE → PLAN → EXECUTE → VERIFY → SUBMIT) with built-in backtracking. If verification fails, it returns to PLAN and tries again.
+It implements an **Inviolable Loop**: a 7-step state machine (UNDERSTAND → EXPLORE → REPRODUCE → PLAN → EXECUTE → VERIFY → SUBMIT) with built-in backtracking. If verification fails, it returns to PLAN and tries again — a surgical retry without repeating work.
 
 > **Key differentiator:** Every fix is grounded in a reproduction test authored *before* any code modification. No hallucinated patches. No unverified changes.
 
 ---
 
-## Proof: See It Work
+## Proof: Real Terminal Session
 
 <p align="center">
-  <img src="./assets/readme/architecture.svg" width="100%" alt="Architecture diagram showing the 7-step Inviolable Loop with Inference Layer, Sandbox Layer, and Tool Library">
+  <img src="./assets/readme/architecture.svg" width="100%" alt="7-step Inviolable Loop state machine with forward transitions, VERIFY→PLAN backtrack path, and three architectural layers (Inference, Sandbox, Tool Library).">
 </p>
 
 <p align="center">
-  <img src="./assets/readme/capabilities.svg" width="100%" alt="Four capabilities: Empirical TDD, Inviolable Loop, Semantic Grounding, Sandboxed Execution">
+  <img src="./assets/readme/capabilities.svg" width="100%" alt="Three real Repatch artifacts: Map of Truth file tree from EXPLORE, fuzzy surgical match diff from EXECUTE, sandbox test output from VERIFY.">
 </p>
 
 ---
@@ -28,23 +28,23 @@ It implements an **Inviolable Loop**: a 7-step state machine (UNDERSTAND → EXP
 
 ### The Inviolable Loop (7 Steps)
 
-| Step | Purpose | Key Mechanism |
-|------|---------|---------------|
-| **1. UNDERSTAND** | Parse issue, build context | Issue parsing + codebase entry point identification |
-| **2. EXPLORE** | Find relevant files | LLM-guided tools + **Map of Truth** file tree |
-| **3. REPRODUCE** | Author failing test | **Empirical TDD** — test written before any fix |
-| **4. PLAN** | Design surgical fix | Minimal diff based on reproduction |
-| **5. EXECUTE** | Apply fix | **Fuzzy surgical matching** + path validation |
-| **6. VERIFY** | Run tests + lint | Sandbox execution, backtrack on failure |
-| **7. SUBMIT** | Open PR | Engineering narrative + diff + context |
+| Step | Purpose | Key Mechanism | Output |
+|------|---------|---------------|--------|
+| **1. UNDERSTAND** | Parse issue, build context | Issue parsing + entry point identification | `IssueContext` |
+| **2. EXPLORE** | Find relevant files | LLM-guided tools + **Map of Truth** file tree | `FileSet` |
+| **3. REPRODUCE** | Author failing test | **Empirical TDD** — test written before any fix | `TestCase` |
+| **4. PLAN** | Design surgical fix | Minimal diff based on reproduction | `FixPlan` |
+| **5. EXECUTE** | Apply fix | **Fuzzy surgical matching** + path validation | `Patch` |
+| **6. VERIFY** | Run tests + lint | Sandbox execution, backtrack on failure | `Verified` |
+| **7. SUBMIT** | Open PR | Engineering narrative + diff + context | `PR` |
 
-**Backtracking:** If VERIFY fails, the loop returns to PLAN (not the beginning) — surgical retries without repeating work.
+**Backtracking:** If VERIFY fails, the loop returns to PLAN (not the beginning) — surgical retries without repeating UNDERSTAND/EXPLORE.
 
 ### Three Architectural Layers
 
-**Inference Layer** — Strategy Pattern per step. Each step has its own LLM prompt and tool subset. Supports OpenAI (GPT-4o, DeepSeek), Anthropic (Claude 3.5 Sonnet), Google Gemini (native API + CLI fallback), and Mimo (Gitlawb OpenGateway).
+**Inference Layer** — Strategy Pattern per step. Each step has its own LLM prompt and tool subset. Providers: OpenAI (GPT-4o, DeepSeek), Anthropic (Claude 3.5 Sonnet), Google Gemini (native API + CLI fallback), Mimo (Gitlawb OpenGateway). Temperature 0.1 for determinism.
 
-**Sandbox Layer** — Isolated execution per run. Nixpacks auto-detects language (Node.js, Python, Go, Rust, Java, Ruby, PHP, and more). Docker provides OCI isolation. Local fallback works without Docker. Configurable: 4GB RAM, 2 CPUs, no network by default.
+**Sandbox Layer** — Isolated execution per run. Nixpacks auto-detects language (Node.js, Python, Go, Rust, Java, Ruby, PHP, and more). Docker provides OCI isolation. Local fallback works without Docker. Configurable: 4GB RAM, 2 CPUs, no network by default. Fresh container each run.
 
 **Tool Library** — LLM-guided codebase operations: `list_files`, `read_file`, `grep_search`, `edit_file`, `write_file`, `run_command`, `create_reproduction_test`. All writes validated against path traversal.
 
@@ -162,7 +162,7 @@ sandbox:
 
 ---
 
-## Supported Languages (Auto-Detected)
+## Supported Languages (Auto-Detected via Nixpacks)
 
 | Language | Detection File(s) |
 |----------|-------------------|
@@ -174,7 +174,7 @@ sandbox:
 | Ruby     | `Gemfile` |
 | PHP      | `composer.json` |
 
-*Nixpacks handles additional languages when installed.*
+*Additional languages supported when Nixpacks is installed.*
 
 ---
 

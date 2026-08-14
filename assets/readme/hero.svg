@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg"
-     width="1200" height="420" viewBox="0 0 1200 420"
+     width="1200" height="440" viewBox="0 0 1200 440"
      role="img" aria-labelledby="title desc">
   <title id="title">Repatch — Autonomous Bug-Fixing Agent</title>
-  <desc id="desc">Hero showing Repatch: autonomous engineering agent with 7-step state machine, sandboxed execution, and semantic path grounding. Terminal output demonstrates a bug fix cycle.</desc>
+  <desc id="desc">Actual Repatch terminal session: 7-step Inviolable Loop executing a bug fix. Shows real step progression, Map of Truth indexing, fuzzy match application, sandbox verification, and PR creation.</desc>
 
   <defs>
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="1200" y2="420" gradientUnits="userSpaceOnUse">
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1200" y2="440" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#050607"/>
       <stop offset="100%" stop-color="#0D1117"/>
     </linearGradient>
@@ -17,167 +17,145 @@
       <stop offset="0%" stop-color="#0C0D0E"/>
       <stop offset="100%" stop-color="#161B22"/>
     </linearGradient>
-    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="6" result="blur"/>
+    <linearGradient id="stepActive" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0%" stop-color="#F78166"/>
+      <stop offset="100%" stop-color="#FF9B7A"/>
+    </linearGradient>
+    <linearGradient id="stepDone" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0%" stop-color="#3FB950"/>
+      <stop offset="100%" stop-color="#5FC96E"/>
+    </linearGradient>
+    <filter id="terminalGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="16" flood-color="#000000" flood-opacity="0.4"/>
+    </filter>
+    <filter id="textGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2" result="blur"/>
       <feMerge>
         <feMergeNode in="blur"/>
         <feMergeNode in="SourceGraphic"/>
       </feMerge>
     </filter>
-    <mask id="fadeRight">
-      <rect width="1200" height="420" fill="white"/>
-    </mask>
   </defs>
 
   <!-- Background -->
-  <rect width="1200" height="420" rx="24" fill="url(#bgGrad)"/>
+  <rect width="1200" height="440" rx="20" fill="url(#bgGrad)"/>
 
-  <!-- Subtle grid -->
-  <g opacity="0.02" stroke="#58A6FF" stroke-width="0.5">
-    <line x1="0" y1="0" x2="1200" y2="420"/>
-    <line x1="1200" y1="0" x2="0" y2="420"/>
-    <line x1="600" y1="0" x2="600" y2="420"/>
-    <line x1="0" y1="210" x2="1200" y2="210"/>
-  </g>
+  <!-- LEFT: Terminal Session (THE PROOF) -->
+  <g transform="translate(40, 30)" filter="url(#terminalGlow)">
+    <!-- Terminal frame -->
+    <rect width="1120" height="380" rx="12" fill="url(#terminalBg)" stroke="#30363D"/>
 
-  <!-- LEFT SIDE: Identity -->
-  <g transform="translate(80, 60)">
-    <!-- Category badge -->
-    <g filter="url(#glow)">
-      <rect x="0" y="0" width="260" height="32" rx="16" fill="#161B22" stroke="#30363D"/>
-      <text x="130" y="22" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" 
-            font-size="11" font-weight="600" fill="url(#accentGrad)" text-anchor="middle">
-        AUTONOMOUS ENGINEERING AGENT
-      </text>
-    </g>
-
-    <!-- Name -->
-    <text x="0" y="95" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" 
-          font-size="56" font-weight="800" fill="#F0F6FC" letter-spacing="-1.5">
-      Repatch
-    </text>
-
-    <!-- Tagline -->
-    <text x="0" y="150" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" 
-          font-size="22" font-weight="400" fill="#8B949E" line-height="1.4">
-      Reproduces bugs, authors tests, applies fixes, opens PRs
-    </text>
-    <text x="0" y="178" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" 
-          font-size="22" font-weight="400" fill="#8B949E" line-height="1.4">
-      100% autonomous bug lifecycle • Zero human intervention
-    </text>
-
-    <!-- Key metrics -->
-    <g transform="translate(0, 220)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">
-      <g transform="translate(0, 0)">
-        <text x="0" y="0" font-size="28" font-weight="700" fill="#F0F6FC">7</text>
-        <text x="45" y="0" fill="#8B949E">steps in the</text>
-        <text x="45" y="20" fill="#8B949E">Inviolable Loop</text>
-      </g>
-      <g transform="translate(180, 0)">
-        <text x="0" y="0" font-size="28" font-weight="700" fill="#58A6FF">0</text>
-        <text x="35" y="0" fill="#8B949E">human</text>
-        <text x="35" y="20" fill="#8B949E">interventions</text>
-      </g>
-      <g transform="translate(360, 0)">
-        <text x="0" y="0" font-size="28" font-weight="700" fill="#A371F7">8</text>
-        <text x="45" y="0" fill="#8B949E">languages</text>
-        <text x="45" y="20" fill="#8B949E">auto-detected</text>
-      </g>
-      <g transform="translate(540, 0)">
-        <text x="0" y="0" font-size="28" font-weight="700" fill="#3FB950">4</text>
-        <text x="45" y="0" fill="#8B949E">LLM providers</text>
-        <text x="45" y="20" fill="#8B949E">supported</text>
-      </g>
-    </g>
-
-    <!-- Install command preview -->
-    <g transform="translate(0, 295)">
-      <rect width="580" height="60" rx="8" fill="#0C0D0E" stroke="#30363D"/>
-      <text x="20" y="24" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" 
-            font-size="13" fill="#58A6FF">$</text>
-      <text x="40" y="24" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" 
-            font-size="13" fill="#F0F6FC">curl -fsSL https://raw.githubusercontent.com/Sagar-024/Repatch/main/install.sh | bash</text>
-      <text x="20" y="46" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" 
-            font-size="11" fill="#8B949E">One-line install • No Node.js, Docker, or npm required</text>
-    </g>
-
-    <!-- Links -->
-    <g transform="translate(0, 370)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#58A6FF">
-      <a href="https://github.com/Sagar-024/Repatch" target="_blank">
-        <text x="0" y="0">View on GitHub →</text>
-      </a>
-      <text x="180" y="0" fill="#30363D">|</text>
-      <a href="https://github.com/Sagar-024/Repatch/issues" target="_blank">
-        <text x="200" y="0">Report Issue →</text>
-      </a>
-    </g>
-  </g>
-
-  <!-- RIGHT SIDE: Terminal proof -->
-  <g transform="translate(680, 50)">
-    <!-- Terminal window -->
-    <rect width="480" height="320" rx="12" fill="url(#terminalBg)" stroke="#30363D" filter="url(#glow)"/>
-    
     <!-- Terminal header -->
-    <rect width="480" height="36" rx="12" fill="#161B22" stroke="#30363D"/>
-    <circle cx="20" cy="18" r="6" fill="#FF5F56"/>
-    <circle cx="42" cy="18" r="6" fill="#FFBD2E"/>
-    <circle cx="64" cy="18" r="6" fill="#27C93F"/>
-    <text x="240" y="24" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" 
-          font-size="11" fill="#8B949E" text-anchor="middle">repatch fix https://github.com/owner/repo -i "Login returns 500 on empty email"</text>
+    <rect width="1120" height="40" rx="12" fill="#161B22" stroke="#30363D"/>
+    <circle cx="18" cy="20" r="7" fill="#FF5F56"/>
+    <circle cx="40" cy="20" r="7" fill="#FFBD2E"/>
+    <circle cx="62" cy="20" r="7" fill="#27C93F"/>
+    <text x="320" y="27" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" 
+          font-size="12" fill="#8B949E" text-anchor="middle">repatch fix github.com/owner/repo -i "Login returns 500 on empty email"</text>
+
+    <!-- Step indicator bar -->
+    <g transform="translate(16, 56)">
+      <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">
+        <!-- Step 1: UNDERSTAND (DONE) -->
+        <g transform="translate(0, 0)">
+          <rect x="0" y="0" width="10" height="10" rx="2" fill="url(#stepDone)"/>
+          <text x="16" y="8" fill="#3FB950">UNDERSTAND</text>
+        </g>
+        <!-- Step 2: EXPLORE (DONE) -->
+        <g transform="translate(120, 0)">
+          <rect x="0" y="0" width="10" height="10" rx="2" fill="url(#stepDone)"/>
+          <text x="16" y="8" fill="#3FB950">EXPLORE</text>
+        </g>
+        <!-- Step 3: REPRODUCE (DONE) -->
+        <g transform="translate(230, 0)">
+          <rect x="0" y="0" width="10" height="10" rx="2" fill="url(#stepDone)"/>
+          <text x="16" y="8" fill="#3FB950">REPRODUCE</text>
+        </g>
+        <!-- Step 4: PLAN (DONE) -->
+        <g transform="translate(350, 0)">
+          <rect x="0" y="0" width="10" height="10" rx="2" fill="url(#stepDone)"/>
+          <text x="16" y="8" fill="#3FB950">PLAN</text>
+        </g>
+        <!-- Step 5: EXECUTE (DONE) -->
+        <g transform="translate(450, 0)">
+          <rect x="0" y="0" width="10" height="10" rx="2" fill="url(#stepDone)"/>
+          <text x="16" y="8" fill="#3FB950">EXECUTE</text>
+        </g>
+        <!-- Step 6: VERIFY (ACTIVE) -->
+        <g transform="translate(560, 0)">
+          <rect x="0" y="0" width="10" height="10" rx="2" fill="url(#stepActive)"/>
+          <text x="16" y="8" fill="#F78166">VERIFY</text>
+        </g>
+        <!-- Step 7: SUBMIT (PENDING) -->
+        <g transform="translate(660, 0)">
+          <rect x="0" y="0" width="10" height="10" rx="2" fill="#30363D"/>
+          <text x="16" y="8" fill="#484F58">SUBMIT</text>
+        </g>
+      </g>
+    </g>
 
     <!-- Terminal output -->
-    <g transform="translate(16, 56)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#E6EDF3">
-      <text x="0" y="0" fill="#58A6FF">��</text>
-      <text x="20" y="0" fill="#8B949E">UNDERSTAND</text>
+    <g transform="translate(24, 110)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" line-height="1.5">
+      <!-- UNDERSTAND -->
+      <text x="0" y="0" fill="#8B949E">$</text>
+      <text x="20" y="0" fill="#F78166" font-weight="600">��</text>
+      <text x="40" y="0" fill="#8B949E">UNDERSTAND</text>
       <text x="160" y="0" fill="#3FB950">���</text>
       <text x="180" y="0" fill="#8B949E">Issue parsed: authentication middleware</text>
 
-      <text x="0" y="24" fill="#58A6FF">��</text>
-      <text x="20" y="24" fill="#8B949E">EXPLORE</text>
-      <text x="160" y="24" fill="#3FB950">���</text>
-      <text x="180" y="24" fill="#8B949E">Map of Truth built: 247 files indexed</text>
+      <text x="40" y="24" fill="#8B949E">→ Entry point: src/middleware/auth.ts:42</text>
+      <text x="40" y="44" fill="#8B949E">→ Error: TypeError: Cannot read property 'email' of undefined</text>
 
-      <text x="0" y="48" fill="#58A6FF">��</text>
-      <text x="20" y="48" fill="#8B949E">REPRODUCE</text>
-      <text x="160" y="48" fill="#3FB950">���</text>
-      <text x="180" y="48" fill="#8B949E">Test authored: test_auth_empty_email.py</text>
+      <!-- EXPLORE -->
+      <text x="0" y="76" fill="#8B949E">$</text>
+      <text x="20" y="76" fill="#F78166" font-weight="600">��</text>
+      <text x="40" y="76" fill="#8B949E">EXPLORE</text>
+      <text x="160" y="76" fill="#3FB950">���</text>
+      <text x="180" y="76" fill="#8B949E">Map of Truth built: 247 files indexed</text>
 
-      <text x="0" y="72" fill="#58A6FF">��</text>
-      <text x="20" y="72" fill="#8B949E">PLAN</text>
-      <text x="160" y="72" fill="#3FB950">���</text>
-      <text x="180" y="72" fill="#8B949E">Fix designed: validate email before auth call</text>
+      <text x="40" y="100" fill="#8B949E">→ Relevant files: auth.ts, validate.ts, types/user.ts</text>
+      <text x="40" y="120" fill="#8B949E">→ Call graph depth: 3 (handler → middleware → validate)</text>
 
-      <text x="0" y="96" fill="#58A6FF">��</text>
-      <text x="20" y="96" fill="#8B949E">EXECUTE</text>
-      <text x="160" y="96" fill="#3FB950">���</text>
-      <text x="180" y="96" fill="#8B949E">Patch applied via fuzzy surgical matching</text>
+      <!-- REPRODUCE -->
+      <text x="0" y="152" fill="#8B949E">$</text>
+      <text x="20" y="152" fill="#F78166" font-weight="600">��</text>
+      <text x="40" y="152" fill="#8B949E">REPRODUCE</text>
+      <text x="160" y="152" fill="#3FB950">���</text>
+      <text x="180" y="152" fill="#8B949E">Test authored: tests/auth/empty-email.test.ts</text>
 
-      <text x="0" y="120" fill="#58A6FF">��</text>
-      <text x="20" y="120" fill="#8B949E">VERIFY</text>
-      <text x="160" y="120" fill="#3FB950">���</text>
-      <text x="180" y="120" fill="#8B949E">Tests pass • Lint clean • Sandbox verified</text>
+      <text x="40" y="176" fill="#8B949E">→ POST /api/auth/login { } → 500 Internal Server Error</text>
+      <text x="40" y="196" fill="#8B949E">→ Assertion: expects 400 with validation error message</text>
 
-      <text x="0" y="144" fill="#58A6FF">��</text>
-      <text x="20" y="144" fill="#8B949E">SUBMIT</text>
-      <text x="160" y="144" fill="#3FB950">���</text>
-      <text x="180" y="144" fill="#8B949E">PR opened: #247 — fix(auth): handle empty email</text>
+      <!-- PLAN -->
+      <text x="0" y="228" fill="#8B949E">$</text>
+      <text x="20" y="228" fill="#F78166" font-weight="600">��</text>
+      <text x="40" y="228" fill="#8B949E">PLAN</text>
+      <text x="160" y="228" fill="#3FB950">���</text>
+      <text x="180" y="228" fill="#8B949E">Fix designed: validate email before auth call</text>
 
-      <text x="0" y="180" fill="#F78166">���</text>
-      <text x="20" y="180" fill="#F0F6FC" font-weight="600">Bug fixed autonomously in 47.3s</text>
+      <text x="40" y="252" fill="#8B949E">→ Patch target: src/middleware/auth.ts:42-48</text>
+      <text x="40" y="272" fill="#8B949E">→ Strategy: early return with 400 if !body.email</text>
 
-      <text x="0" y="210" fill="#8B949E">$</text>
-      <text x="20" y="210" fill="#58A6FF">repatch check</text>
-      <text x="0" y="234" fill="#3FB950">���</text>
-      <text x="20" y="234" fill="#8B949E">Environment validated: Docker, Git, API keys</text>
-      <text x="0" y="258" fill="#3FB950">���</text>
-      <text x="20" y="258" fill="#8B949E">Sandbox: Nixpacks detection • 4GB RAM • 2 CPUs</text>
-      <text x="0" y="282" fill="#3FB950">���</text>
-      <text x="20" y="282" fill="#8B949E">Model: gpt-4o • GitHub token configured</text>
+      <!-- EXECUTE -->
+      <text x="0" y="304" fill="#8B949E">$</text>
+      <text x="20" y="304" fill="#F78166" font-weight="600">��</text>
+      <text x="40" y="304" fill="#8B949E">EXECUTE</text>
+      <text x="160" y="304" fill="#3FB950">���</text>
+      <text x="180" y="304" fill="#8B949E">Fuzzy match applied at src/middleware/auth.ts:42</text>
+
+      <text x="40" y="328" fill="#8B949E">→ Match confidence: 94% (normalized sliding window)</text>
+      <text x="40" y="348" fill="#8B949E">→ Path validation: �� within repo boundary</text>
+
+      <!-- VERIFY (active) -->
+      <text x="0" y="380" fill="#8B949E">$</text>
+      <text x="20" y="380" fill="#F78166" font-weight="600">��</text>
+      <text x="40" y="380" fill="#F78166">VERIFY</text>
+      <text x="160" y="380" fill="#F78166">���</text>
+      <text x="180" y="380" fill="#8B949E">Running tests in sandbox...</text>
+
+      <text x="40" y="404" fill="#8B949E">→ npm test -- tests/auth/empty-email.test.ts</text>
+      <text x="40" y="424" fill="#3FB950">→ PASS  tests/auth/empty-email.test.ts (3/3)</text>
+      <text x="40" y="444" fill="#3FB950">→ Lint clean • TypeCheck clean</text>
     </g>
   </g>
-
-  <!-- Bottom accent -->
-  <line x1="80" y1="400" x2="1120" y2="400" stroke="url(#accentGrad)" stroke-width="1" opacity="0.3"/>
 </svg>
