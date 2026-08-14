@@ -149,17 +149,18 @@
       <text x="62.5" y="88" font-size="9" fill="#3FB950" text-anchor="middle">Output: PR</text>
     </g>
 
-    <!-- BACKTRACK CONNECTOR: VERIFY -> PLAN (routed ABOVE workflow, not through it) -->
+    <!-- BACKTRACK CONNECTOR: VERIFY -> PLAN (routed WELL ABOVE workflow) -->
     <!-- VERIFY card center-x: 745 + 62.5 = 807.5 -->
     <!-- PLAN card center-x: 447 + 62.5 = 509.5 -->
-    <!-- Route: up from VERIFY, across above cards, down to PLAN -->
-    <path d="M 807.5 100 L 807.5 20 L 509.5 20 L 509.5 100" 
+    <!-- Route: up from VERIFY card center (y=50) to y=-40, across, down to PLAN card center (y=50) -->
+    <path d="M 807.5 50 L 807.5 -40 L 509.5 -40 L 509.5 50" 
           stroke="url(#backtrackGrad)" stroke-width="2" fill="none" 
           stroke-dasharray="6,4" opacity="0.85"/>
-    <!-- Arrowhead for backtrack -->
-    <polygon points="509.5,100 503.5,94 515.5,94" fill="url(#backtrackGrad)"/>
-    <text x="658.5" y="12" font-size="9" fill="#F78166" text-anchor="middle" font-weight="600">backtrack on failure</text>
-    <text x="658.5" y="22" font-size="8" fill="#8B949E" text-anchor="middle">VERIFY → PLAN (surgical retry)</text>
+    <!-- Arrowhead at PLAN (pointing left/up into PLAN) -->
+    <polygon points="509.5,50 503.5,56 515.5,56" fill="url(#backtrackGrad)"/>
+    <!-- Label in dedicated empty space ABOVE cards (y=-48 and -38) -->
+    <text x="658.5" y="-48" font-size="9" fill="#F78166" text-anchor="middle" font-weight="600">backtrack on failure</text>
+    <text x="658.5" y="-38" font-size="8" fill="#8B949E" text-anchor="middle">VERIFY → PLAN (surgical retry)</text>
   </g>
 
   <!-- THREE ARCHITECTURAL LAYERS - FITTED TO 1120px CONTENT WIDTH -->
