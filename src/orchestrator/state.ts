@@ -7,7 +7,8 @@ export type Step =
   | "PLAN"
   | "EXECUTE"
   | "VERIFY"
-  | "SUBMIT";
+  | "SUBMIT"
+  | "CUSTOM_LINT";
 
 export interface AgentState {
   currentStep: Step;

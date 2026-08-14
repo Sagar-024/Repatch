@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="400" viewBox="0 0 1200 400"
+     role="img" aria-labelledby="title desc">
+  <title id="title">Repatch Architecture — 7-Step State Machine</title>
+  <desc id="desc">Architecture diagram showing the 7-step Inviolable Loop (UNDERSTAND → EXPLORE → REPRODUCE → PLAN → EXECUTE → VERIFY → SUBMIT) with Inference Layer, Sandbox Layer, and Tool Library.</desc>
+
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1200" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#050607"/>
+      <stop offset="100%" stop-color="#0D1117"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="0" gradientUnits="objectBoundingBox">
+      <stop offset="0%" stop-color="#58A6FF"/>
+      <stop offset="100%" stop-color="#A371F7"/>
+    </linearGradient>
+    <linearGradient id="stepGrad" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0%" stop-color="#161B22"/>
+      <stop offset="100%" stop-color="#0D1117"/>
+    </linearGradient>
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 Z" fill="#30363D"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="400" rx="16" fill="url(#bgGrad)" stroke="#21262D"/>
+
+  <!-- Title -->
+  <text x="600" y="40" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" 
+        font-size="28" font-weight="700" fill="#F0F6FC" text-anchor="middle">Architecture: The Inviolable Loop</text>
+  <text x="600" y="68" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" 
+        font-size="13" fill="#8B949E" text-anchor="middle">State-machine orchestration with backtracking — each step verifies before advancing</text>
+
+  <!-- 7 Steps Row -->
+  <g transform="translate(60, 100)">
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+      <!-- Step 1: UNDERSTAND -->
+      <g class="step" transform="translate(0, 0)">
+        <rect width="150" height="90" rx="10" fill="url(#stepGrad)" stroke="#30363D" filter="url(#softGlow)"/>
+        <text x="75" y="22" font-size="10" font-weight="600" fill="#58A6FF" text-anchor="middle">1. UNDERSTAND</text>
+        <text x="75" y="40" font-size="11" fill="#F0F6FC" text-anchor="middle" font-weight="600">Parse issue</text>
+        <text x="75" y="56" font-size="10" fill="#8B949E" text-anchor="middle">Build codebase context</text>
+        <text x="75" y="72" font-size="10" fill="#8B949E" text-anchor="middle">Identify entry points</text>
+      </g>
+
+      <!-- Arrow -->
+      <line x1="150" y1="45" x2="170" y2="45" stroke="#30363D" stroke-width="2" marker-end="url(#arrow)"/>
+
+      <!-- Step 2: EXPLORE -->
+      <g class="step" transform="translate(170, 0)">
+        <rect width="150" height="90" rx="10" fill="url(#stepGrad)" stroke="#30363D" filter="url(#softGlow)"/>
+        <text x="75" y="22" font-size="10" font-weight="600" fill="#58A6FF" text-anchor="middle">2. EXPLORE</text>
+        <text x="75" y="40" font-size="11" fill="#F0F6FC" text-anchor="middle" font-weight="600">LLM-guided tools</text>
+        <text x="75" y="56" font-size="10" fill="#8B949E" text-anchor="middle">Find relevant files</text>
+        <text x="75" y="72" font-size="10" fill="#8B949E" text-anchor="middle">Map of Truth</text>
+      </g>
+
+      <!-- Arrow -->
+      <line x1="320" y1="45" x2="340" y2="45" stroke="#30363D" stroke-width="2" marker-end="url(#arrow)"/>
+
+      <!-- Step 3: REPRODUCE -->
+      <g class="step" transform="translate(340, 0)">
+        <rect width="150" height="90" rx="10" fill="url(#stepGrad)" stroke="#30363D" filter="url(#softGlow)"/>
+        <text x="75" y="22" font-size="10" font-weight="600" fill="#F78166" text-anchor="middle">3. REPRODUCE</text>
+        <text x="75" y="40" font-size="11" fill="#F0F6FC" text-anchor="middle" font-weight="600">Author failing test</text>
+        <text x="75" y="56" font-size="10" fill="#8B949E" text-anchor="middle">Prove bug exists</text>
+        <text x="75" y="72" font-size="10" fill="#8B949E" text-anchor="middle">Empirical TDD</text>
+      </g>
+
+      <!-- Arrow -->
+      <line x1="490" y1="45" x2="510" y2="45" stroke="#30363D" stroke-width="2" marker-end="url(#arrow)"/>
+
+      <!-- Step 4: PLAN -->
+      <g class="step" transform="translate(510, 0)">
+        <rect width="150" height="90" rx="10" fill="url(#stepGrad)" stroke="#30363D" filter="url(#softGlow)"/>
+        <text x="75" y="22" font-size="10" font-weight="600" fill="#A371F7" text-anchor="middle">4. PLAN</text>
+        <text x="75" y="40" font-size="11" fill="#F0F6FC" text-anchor="middle" font-weight="600">Design surgical fix</text>
+        <text x="75" y="56" font-size="10" fill="#8B949E" text-anchor="middle">Based on reproduction</text>
+        <text x="75" y="72" font-size="10" fill="#8B949E" text-anchor="middle">Minimal diff</text>
+      </g>
+
+      <!-- Arrow -->
+      <line x1="660" y1="45" x2="680" y2="45" stroke="#30363D" stroke-width="2" marker-end="url(#arrow)"/>
+
+      <!-- Step 5: EXECUTE -->
+      <g class="step" transform="translate(680, 0)">
+        <rect width="150" height="90" rx="10" fill="url(#stepGrad)" stroke="#30363D" filter="url(#softGlow)"/>
+        <text x="75" y="22" font-size="10" font-weight="600" fill="#D29922" text-anchor="middle">5. EXECUTE</text>
+        <text x="75" y="40" font-size="11" fill="#F0F6FC" text-anchor="middle" font-weight="600">Apply fix</text>
+        <text x="75" y="56" font-size="10" fill="#8B949E" text-anchor="middle">Fuzzy surgical match</text>
+        <text x="75" y="72" font-size="10" fill="#8B949E" text-anchor="middle">Path validation</text>
+      </g>
+
+      <!-- Arrow -->
+      <line x1="830" y1="45" x2="850" y2="45" stroke="#30363D" stroke-width="2" marker-end="url(#arrow)"/>
+
+      <!-- Step 6: VERIFY -->
+      <g class="step" transform="translate(850, 0)">
+        <rect width="150" height="90" rx="10" fill="url(#stepGrad)" stroke="#30363D" filter="url(#softGlow)"/>
+        <text x="75" y="22" font-size="10" font-weight="600" fill="#3FB950" text-anchor="middle">6. VERIFY</text>
+        <text x="75" y="40" font-size="11" fill="#F0F6FC" text-anchor="middle" font-weight="600">Run tests + lint</text>
+        <text x="75" y="56" font-size="10" fill="#8B949E" text-anchor="middle">Sandbox execution</text>
+        <text x="75" y="72" font-size="10" fill="#8B949E" text-anchor="middle">Backtrack on fail</text>
+      </g>
+
+      <!-- Arrow -->
+      <line x1="1000" y1="45" x2="1020" y2="45" stroke="#30363D" stroke-width="2" marker-end="url(#arrow)"/>
+
+      <!-- Step 7: SUBMIT -->
+      <g class="step" transform="translate(1020, 0)">
+        <rect width="150" height="90" rx="10" fill="url(#stepGrad)" stroke="#30363D" filter="url(#softGlow)"/>
+        <text x="75" y="22" font-size="10" font-weight="600" fill="#F0F6FC" text-anchor="middle">7. SUBMIT</text>
+        <text x="75" y="40" font-size="11" fill="#F0F6FC" text-anchor="middle" font-weight="600">Open PR</text>
+        <text x="75" y="56" font-size="10" fill="#8B949E" text-anchor="middle">Engineering narrative</text>
+        <text x="75" y="72" font-size="10" fill="#8B949E" text-anchor="middle">Diff + context</text>
+      </g>
+    </g>
+
+    <!-- Backtrack arrow (VERIFY → PLAN) -->
+    <g transform="translate(0, 110)">
+      <path d="M 925 0 Q 925 -50 585 -50 Q 585 0 585 0" stroke="#F78166" stroke-width="2" fill="none" stroke-dasharray="5,5" marker-end="url(#arrow)" opacity="0.7"/>
+      <text x="755" y="-60" font-size="10" fill="#F78166" text-anchor="middle">backtrack on failure</text>
+    </g>
+  </g>
+
+  <!-- Three Layers -->
+  <g transform="translate(60, 240)">
+    <!-- Inference Layer -->
+    <g transform="translate(0, 0)">
+      <rect width="360" height="140" rx="12" fill="#161B22" stroke="#1F6FEB" stroke-width="1.5"/>
+      <text x="20" y="30" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" 
+            font-size="16" font-weight="700" fill="#58A6FF">Inference Layer</text>
+      <text x="20" y="55" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" 
+            font-size="12" fill="#8B949E">Strategy Pattern per step</text>
+      <g transform="translate(20, 70)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#E6EDF3">
+        <text x="0" y="0">�� OpenAI (GPT-4o, DeepSeek)</text>
+        <text x="0" y="22">�� Anthropic (Claude 3.5 Sonnet)</text>
+        <text x="0" y="44">�� Google Gemini (native + CLI)</text>
+        <text x="0" y="66">�� Mimo (Gitlawb OpenGateway)</text>
+      </g>
+    </g>
+
+    <!-- Sandbox Layer -->
+    <g transform="translate(400, 0)">
+      <rect width="360" height="140" rx="12" fill="#161B22" stroke="#2496ED" stroke-width="1.5"/>
+      <text x="20" y="30" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" 
+            font-size="16" font-weight="700" fill="#2496ED">Sandbox Layer</text>
+      <text x="20" y="55" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" 
+            font-size="12" fill="#8B949E">Isolated execution per run</text>
+      <g transform="translate(20, 70)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#E6EDF3">
+        <text x="0" y="0">�� Nixpacks — language detection</text>
+        <text x="0" y="22">�� Docker — OCI isolation</text>
+        <text x="0" y="44">�� Local fallback — no Docker needed</text>
+        <text x="0" y="66">�� Config: 4GB RAM, 2 CPUs, no network</text>
+      </g>
+    </g>
+
+    <!-- Tool Library -->
+    <g transform="translate(800, 0)">
+      <rect width="360" height="140" rx="12" fill="#161B22" stroke="#A371F7" stroke-width="1.5"/>
+      <text x="20" y="30" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" 
+            font-size="16" font-weight="700" fill="#A371F7">Tool Library</text>
+      <text x="20" y="55" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" 
+            font-size="12" fill="#8B949E">LLM-guided codebase operations</text>
+      <g transform="translate(20, 70)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#E6EDF3">
+        <text x="0" y="0">�� list_files, read_file, grep_search</text>
+        <text x="0" y="22">�� edit_file, write_file, run_command</text>
+        <text x="0" y="44">�� create_reproduction_test</text>
+        <text x="0" y="66">�� Path traversal protection</text>
+      </g>
+    </g>
+  </g>
+</svg>

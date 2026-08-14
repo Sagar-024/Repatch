@@ -1,121 +1,127 @@
-# Repatch
-
-An autonomous bug-fixing agent that takes a GitHub issue, reproduces the bug, plans a fix, applies it, verifies it works, and opens a PR — all without human intervention.
-
-Built as a learning project to explore agent architecture, LLM tool-calling, and sandboxed execution. Active development — contributions and feedback welcome.
+<p align="center">
+  <img src="./assets/readme/hero.svg" width="100%" alt="Repatch — Autonomous Engineering Agent: 7-step Inviolable Loop, sandboxed execution, semantic path grounding. Terminal output demonstrates autonomous bug fix cycle.">
+</p>
 
 ---
 
-## What It Does
+**Repatch** is an autonomous engineering agent that takes a GitHub issue, reproduces the bug, authors a failing test, plans a surgical fix, applies it, verifies it in a sandbox, and opens a PR — all without human intervention.
 
-Give it a repo URL and an issue description. It will:
+It implements an **Inviolable Loop**: a 7-step state machine (UNDERSTAND → EXPLORE → REPRODUCE → PLAN → EXECUTE → VERIFY → SUBMIT) with built-in backtracking. If verification fails, it returns to PLAN and tries again.
 
-1. **Understand** — Parse the issue and build context about the codebase
-2. **Explore** — Use LLM-guided tool calls to find relevant files
-3. **Reproduce** — Generate a failing test that proves the bug exists
-4. **Plan** — Design a surgical fix based on the reproduction
-5. **Execute** — Apply the fix using fuzzy code matching
-6. **Verify** — Run tests + linters in a sandbox to confirm the fix works
-7. **Submit** — Open a PR with the fix and an engineering narrative
-
-If any step fails, it backtracks (e.g., VERIFY → PLAN if tests still fail) and tries again.
+> **Key differentiator:** Every fix is grounded in a reproduction test authored *before* any code modification. No hallucinated patches. No unverified changes.
 
 ---
 
-## Architecture
+## Proof: See It Work
 
-```
-Orchestrator (State Machine)
-  ├── Steps: UNDERSTAND → EXPLORE → REPRODUCE → PLAN → EXECUTE → VERIFY → SUBMIT
-  ├── Middleware: Persistence (checkpoint saves)
-  └── Tool Library: list_files, read_file, grep_search, edit_file, write_file, run_command, create_reproduction_test
+<p align="center">
+  <img src="./assets/readme/architecture.svg" width="100%" alt="Architecture diagram showing the 7-step Inviolable Loop with Inference Layer, Sandbox Layer, and Tool Library">
+</p>
 
-Inference Layer
-  ├── OpenAI (GPT-4o, DeepSeek)
-  ├── Anthropic (Claude 3.5 Sonnet)
-  ├── Google Gemini (native API + CLI fallback)
-  └── Mimo (Gitlawb OpenGateway)
-
-Sandbox Layer
-  ├── Nixpacks (language detection)
-  ├── Docker (isolated execution)
-  └── Local fallback (when Docker unavailable)
-```
-
-Key design decisions:
-- **Strategy Pattern** for steps — each step is a self-contained class with its own LLM prompt and tool subset
-- **Map of Truth** — file tree generated upfront to ground the LLM and prevent path hallucinations
-- **Fuzzy Surgical Matching** — if the LLM's edit snippet doesn't exactly match, a normalized sliding window search tries to find the intended location
-- **Path Traversal Protection** — write operations are validated to stay within the repo directory
+<p align="center">
+  <img src="./assets/readme/capabilities.svg" width="100%" alt="Four capabilities: Empirical TDD, Inviolable Loop, Semantic Grounding, Sandboxed Execution">
+</p>
 
 ---
 
-## Supported Languages (Sandbox Detection)
+## How It Works
 
-Auto-detected via Nixpacks or fallback heuristics:
+### The Inviolable Loop (7 Steps)
 
-| Language | Detection File |
-|----------|---------------|
-| Node.js  | package.json  |
-| Python   | requirements.txt, pyproject.toml, setup.py |
-| Go       | go.mod        |
-| Rust     | Cargo.toml    |
-| Java     | pom.xml, build.gradle |
-| Ruby     | Gemfile       |
-| PHP      | composer.json |
+| Step | Purpose | Key Mechanism |
+|------|---------|---------------|
+| **1. UNDERSTAND** | Parse issue, build context | Issue parsing + codebase entry point identification |
+| **2. EXPLORE** | Find relevant files | LLM-guided tools + **Map of Truth** file tree |
+| **3. REPRODUCE** | Author failing test | **Empirical TDD** — test written before any fix |
+| **4. PLAN** | Design surgical fix | Minimal diff based on reproduction |
+| **5. EXECUTE** | Apply fix | **Fuzzy surgical matching** + path validation |
+| **6. VERIFY** | Run tests + lint | Sandbox execution, backtrack on failure |
+| **7. SUBMIT** | Open PR | Engineering narrative + diff + context |
+
+**Backtracking:** If VERIFY fails, the loop returns to PLAN (not the beginning) — surgical retries without repeating work.
+
+### Three Architectural Layers
+
+**Inference Layer** — Strategy Pattern per step. Each step has its own LLM prompt and tool subset. Supports OpenAI (GPT-4o, DeepSeek), Anthropic (Claude 3.5 Sonnet), Google Gemini (native API + CLI fallback), and Mimo (Gitlawb OpenGateway).
+
+**Sandbox Layer** — Isolated execution per run. Nixpacks auto-detects language (Node.js, Python, Go, Rust, Java, Ruby, PHP, and more). Docker provides OCI isolation. Local fallback works without Docker. Configurable: 4GB RAM, 2 CPUs, no network by default.
+
+**Tool Library** — LLM-guided codebase operations: `list_files`, `read_file`, `grep_search`, `edit_file`, `write_file`, `run_command`, `create_reproduction_test`. All writes validated against path traversal.
 
 ---
 
-## Installation
+## Quick Start
 
 ### One-Line Install (Recommended)
 
-**Linux/macOS:**
 ```bash
+# Linux / macOS
 curl -fsSL https://raw.githubusercontent.com/Sagar-024/Repatch/main/install.sh | bash
-```
 
-**Windows (PowerShell):**
-```powershell
+# Windows (PowerShell)
 irm https://raw.githubusercontent.com/Sagar-024/Repatch/main/install.ps1 | iex
 ```
 
-This downloads the pre-built standalone binary (~60MB) and adds it to your PATH. No Node.js, Docker, or npm required.
+Downloads a pre-built standalone binary (~60 MB). **No Node.js, Docker, or npm required.**
 
 ### Package Managers
 
-**Homebrew (macOS):**
 ```bash
+# Homebrew (macOS)
 brew tap Sagar-024/repatch
 brew install repatch
-```
 
-**Scoop (Windows):**
-```powershell
+# Scoop (Windows)
 scoop bucket add repatch https://github.com/Sagar-024/scoop-repatch
 scoop install repatch
 ```
 
-### From Source (Development)
-
-**Prerequisites:**
-- Node.js 20+
-- Docker Desktop (optional — local fallback available)
-- Git
-
-**Install:**
-```bash
-git clone https://github.com/Sagar-024/Repatch.git
-cd Repatch
-npm install
-npm run build
-npm install -g .
-```
-
 ### Verify Installation
+
 ```bash
 repatch --help
-repatch check  # Validates environment and configuration
+repatch check  # Validates environment: Docker, Git, API keys
+```
+
+---
+
+## Usage
+
+### Fix a Bug (Full Autonomous Loop)
+
+```bash
+# From a natural language description
+repatch fix https://github.com/owner/repo -i "Login form returns 500 on empty email"
+
+# From a GitHub issue URL
+repatch fix https://github.com/owner/repo -i "https://github.com/owner/repo/issues/42"
+
+# With a hint to guide exploration
+repatch fix https://github.com/owner/repo -i "Issue description" -h "Check the auth middleware"
+
+# Local execution (skip Docker sandbox)
+repatch fix https://github.com/owner/repo -i "Issue description" --local
+```
+
+### Reproduce Only (Read-Only Analysis)
+
+```bash
+repatch reproduce https://github.com/owner/repo -i "Issue description"
+```
+
+### Analyze / Fix a Pull Request
+
+```bash
+repatch pr https://github.com/owner/repo/pull/123        # Analysis only
+repatch pr https://github.com/owner/repo/pull/123 --fix  # Analyze and fix
+```
+
+### Explore a Codebase
+
+```bash
+repatch explore .                           # Project summary
+repatch explore . -q "How does auth work?" # Specific question
+repatch explore . -i                        # Interactive REPL
 ```
 
 ---
@@ -123,11 +129,13 @@ repatch check  # Validates environment and configuration
 ## Configuration
 
 ### Interactive Setup
+
 ```bash
 repatch configure
 ```
 
-### Manual — `.repatch.yaml`
+### Manual: `.repatch.yaml`
+
 ```yaml
 model: "gpt-4o"  # Options: gpt-4o, claude-3-5-sonnet-latest, gemini-1.5-pro, mimo-v2.5-pro
 openai:
@@ -149,80 +157,76 @@ sandbox:
 ```
 
 ### Environment Variables
+
 `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `MIMO_API_KEY`, `GH_TOKEN`, `AI_MODEL`
 
 ---
 
-## Usage
+## Supported Languages (Auto-Detected)
 
-### Check Environment
-```bash
-repatch check
-```
+| Language | Detection File(s) |
+|----------|-------------------|
+| Node.js  | `package.json` |
+| Python   | `requirements.txt`, `pyproject.toml`, `setup.py` |
+| Go       | `go.mod` |
+| Rust     | `Cargo.toml` |
+| Java     | `pom.xml`, `build.gradle` |
+| Ruby     | `Gemfile` |
+| PHP      | `composer.json` |
 
-### Reproduce a Bug (Read-Only)
-```bash
-repatch reproduce <repo-url> -i "Issue description"
-```
-
-### Fix a Bug (Full Loop)
-```bash
-# From a description
-repatch fix <repo-url> -i "The login form returns 500 on empty email"
-
-# From a GitHub issue
-repatch fix <repo-url> -i "https://github.com/owner/repo/issues/42"
-
-# With a hint
-repatch fix <repo-url> -i "Issue description" -h "Check the auth middleware"
-
-# Local execution (skip Docker)
-repatch fix <repo-url> -i "Issue description" --local
-```
-
-### Analyze/Fix a Pull Request
-```bash
-repatch pr <pr-url>           # Analysis only
-repatch pr <pr-url> --fix     # Analyze and fix
-```
-
-### Explore a Codebase
-```bash
-repatch explore .                          # Summary of the project
-repatch explore . -q "How does auth work?" # Specific question
-repatch explore . -i                       # Interactive REPL
-```
+*Nixpacks handles additional languages when installed.*
 
 ---
 
-## Testing
+## Key Design Decisions
 
-```bash
-npm test                    # Run all tests
-npm run test:watch          # Watch mode
-npm run test:coverage       # With coverage report
-```
+| Decision | Why It Matters |
+|----------|----------------|
+| **Strategy Pattern per step** | Each step is a self-contained class with its own prompt and tool subset — testable, swappable, debuggable |
+| **Map of Truth** | File tree generated upfront grounds the LLM, prevents path hallucinations |
+| **Fuzzy Surgical Matching** | Normalized sliding window search finds intended edit location even when LLM snippet doesn't exactly match |
+| **Path Traversal Protection** | All write operations validated to stay within repo directory |
+| **Empirical TDD** | Reproduction test authored *before* any fix — proves bug exists, verifies fix works |
+| **Backtracking (VERIFY → PLAN)** | Surgical retry on verification failure without repeating UNDERSTAND/EXPLORE |
 
 ---
 
 ## Known Limitations
 
-- **Gemini CLI tool parsing** — uses multi-strategy parsing (code blocks → full JSON → regex) but may still struggle with deeply nested tool arguments
-- **Sandbox is per-run** — no shared container pool or caching between runs
-- **Language detection** — fallback heuristics cover 8 languages but Nixpacks (when installed) handles more
-- **No plugin system** — custom steps/tools require modifying source code
-- **No event bus** — limited observability hooks for external monitoring
+> These are honest constraints, not marketing omissions.
+
+- **Gemini CLI tool parsing** — Multi-strategy parsing (code blocks → full JSON → regex) but may struggle with deeply nested tool arguments
+- **Per-run sandbox** — No shared container pool or caching between runs
+- **Language detection** — Fallback heuristics cover 8 languages; Nixpacks (when installed) handles more
+- **No plugin system** — Custom steps/tools require modifying source code
+- **No event bus** — Limited observability hooks for external monitoring
+
+---
+
+## Development
+
+```bash
+git clone https://github.com/Sagar-024/Repatch.git
+cd Repatch
+npm install
+npm run build
+npm test              # Run all tests
+npm run test:watch    # Watch mode
+npm run test:coverage # Coverage report
+```
+
+**Prerequisites:** Node.js 20+, Docker Desktop (optional), Git
 
 ---
 
 ## Project Status
 
-Active development. The core loop (understand → explore → reproduce → plan → execute → verify → submit) works. The project is being iterated on to improve reliability, add more language support, and harden edge cases.
+Active development. The core loop (UNDERSTAND → EXPLORE → REPRODUCE → PLAN → EXECUTE → VERIFY → SUBMIT) works end-to-end. Iterating on reliability, language support, and edge-case hardening.
 
-Built by [Sagar Kharal](https://github.com/Sagar-024) — MERN stack developer exploring AI agent architecture.
+Built by [Sagar Kharal](https://github.com/Sagar-024) — AI Agentic Software Engineer · Full-Stack.
 
 ---
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE) for details.
