@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="Repatch terminal session: 7-step Inviolable Loop executing autonomous bug fix. Shows UNDERSTAND→EXPLORE→REPRODUCE→PLAN→EXECUTE→VERIFY→SUBMIT progression with Map of Truth, fuzzy match, and sandbox verification.">
+  <img src="https://raw.githubusercontent.com/Sagar-024/Repatch/main/assets/readme/hero.svg" width="100%" alt="Repatch terminal session: 7-step Inviolable Loop executing autonomous bug fix. Shows UNDERSTAND→EXPLORE→REPRODUCE→PLAN→EXECUTE→VERIFY→SUBMIT progression with Map of Truth, fuzzy match, and sandbox verification.">
 </p>
 
 ---
@@ -15,11 +15,11 @@ It implements an **Inviolable Loop**: a 7-step state machine (UNDERSTAND → EXP
 ## Proof: Real Terminal Session
 
 <p align="center">
-  <img src="./assets/readme/architecture.svg" width="100%" alt="7-step Inviolable Loop state machine with forward transitions, VERIFY→PLAN backtrack path, and three architectural layers (Inference, Sandbox, Tool Library).">
+  <img src="https://raw.githubusercontent.com/Sagar-024/Repatch/main/assets/readme/architecture.svg" width="100%" alt="7-step Inviolable Loop state machine with forward transitions, VERIFY→PLAN backtrack path, and three architectural layers (Inference, Sandbox, Tool Library).">
 </p>
 
 <p align="center">
-  <img src="./assets/readme/capabilities.svg" width="100%" alt="Three real Repatch artifacts: Map of Truth file tree from EXPLORE, fuzzy surgical match diff from EXECUTE, sandbox test output from VERIFY.">
+  <img src="https://raw.githubusercontent.com/Sagar-024/Repatch/main/assets/readme/capabilities.svg" width="100%" alt="Three real Repatch artifacts: Map of Truth file tree from EXPLORE, fuzzy surgical match diff from EXECUTE, sandbox test output from VERIFY.">
 </p>
 
 ---
