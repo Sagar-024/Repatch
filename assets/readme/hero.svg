@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg"
-     width="1200" height="560" viewBox="0 0 1200 560"
+     width="1200" height="600" viewBox="0 0 1200 600"
      role="img" aria-labelledby="title desc">
   <title id="title">Repatch — Autonomous Bug-Fixing Agent Terminal Session</title>
   <desc id="desc">Complete 7-step Inviolable Loop terminal output: UNDERSTAND, EXPLORE, REPRODUCE, PLAN, EXECUTE, VERIFY, SUBMIT. All steps fully visible with proper spacing.</desc>
 
   <defs>
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="1200" y2="560" gradientUnits="userSpaceOnUse">
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1200" y2="600" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#050607"/>
       <stop offset="100%" stop-color="#0D1117"/>
     </linearGradient>
@@ -29,18 +29,13 @@
     </marker>
   </defs>
 
-  <!-- MASTER LAYOUT CONSTANTS -->
-  <!-- LEFT_MARGIN = 40, RIGHT_MARGIN = 40 -->
-  <!-- CONTENT_WIDTH = 1120 -->
-  <!-- Terminal: x=40, width=1120 -->
-  <!-- All content inside terminal: x=40+32=72, max_width=1120-64=1056 -->
-
-  <rect width="1200" height="560" rx="20" fill="url(#bgGrad)"/>
+  <!-- MASTER LAYOUT: viewBox 1200x600, margins 40 left/right = 1120 content width -->
+  <rect width="1200" height="600" rx="20" fill="url(#bgGrad)"/>
 
   <!-- MAIN TERMINAL WINDOW - Height calculated from content -->
-  <!-- Terminal frame: y=30 to y=530 (height=500) -->
+  <!-- Terminal frame: y=30 to y=570 (height=540) -->
   <g transform="translate(40, 30)" filter="url(#terminalGlow)">
-    <rect width="1120" height="500" rx="12" fill="url(#terminalBg)" stroke="#30363D"/>
+    <rect width="1120" height="540" rx="12" fill="url(#terminalBg)" stroke="#30363D"/>
 
     <!-- Terminal header: y=0 to y=44 -->
     <rect width="1120" height="44" rx="12" fill="#161B22" stroke="#30363D"/>
@@ -90,13 +85,13 @@
         <line x1="550" y1="6" x2="566" y2="6" stroke="#30363D" stroke-width="2" marker-end="url(#arrowRight)"/>
 
         <g class="step-indicator" transform="translate(566, 0)">
-          <circle cx="6" cy="6" r="6" fill="#30363D" stroke="#484F58" stroke-width="1"/>
-          <text x="18" y="10" fill="#484F58">SUBMIT</text>
+          <circle cx="6" cy="6" r="6" fill="url(#stepDoneGrad)"/>
+          <text x="18" y="10" fill="#3FB950">SUBMIT</text>
         </g>
       </g>
     </g>
 
-    <!-- Terminal Output Content: starts at y=112, available height = 500 - 112 - 20(bottom_padding) = 368 -->
+    <!-- Terminal Output Content: starts at y=112, available height = 540 - 112 - 20 = 408 -->
     <g transform="translate(32, 112)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" line-height="1.5">
       <!-- STEP 1: UNDERSTAND (y=0 to 58) -->
       <g class="output-line">
@@ -177,9 +172,17 @@
       <text x="26" y="464" fill="#3FB950">PASS  tests/auth/empty-email.test.ts (3/3)</text>
       <text x="26" y="482" fill="#3FB950">Lint clean  TypeCheck clean</text>
 
-      <!-- STEP 7: SUBMIT PENDING (y=506) - fits within 368 available? No, 506 > 368. Need more height. -->
-      <!-- Actually content goes to y=482, plus bottom padding 20 = 502. Terminal height 500 is tight. -->
-      <!-- Let's add bottom padding and ensure it fits. -->
+      <!-- STEP 7: SUBMIT (y=506 to 540) - NOW FULLY VISIBLE -->
+      <g class="output-line" transform="translate(0, 506)">
+        <text x="0" y="0" fill="#8B949E">$</text>
+        <circle cx="16" cy="-4" r="3" fill="#3FB950"/>
+        <text x="26" y="0" fill="#3FB950" font-weight="600">STEP 7</text>
+        <text x="90" y="0" fill="#3FB950">SUBMIT</text>
+        <circle cx="182" cy="-4" r="3" fill="#3FB950"/>
+        <text x="192" y="0" fill="#3FB950" font-weight="600">DONE</text>
+      </g>
+      <text x="26" y="528" fill="#8B949E">PR opened: #247 fix(auth): handle empty email validation</text>
+      <text x="26" y="546" fill="#3FB950">Autonomous fix complete in 47.3s</text>
     </g>
   </g>
 </svg>

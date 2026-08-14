@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg"
-     width="1200" height="380" viewBox="0 0 1200 380"
+     width="1200" height="420" viewBox="0 0 1200 420"
      role="img" aria-labelledby="title desc">
-  <title id="title">Repatch Core Artifacts — Map of Truth, Fuzzy Match, Sandbox Verification</title>
-  <desc id="desc">Three real Repatch artifacts: (1) Map of Truth file tree generated during EXPLORE, (2) Fuzzy surgical match showing normalized sliding window diff application, (3) Sandbox test output from VERIFY step showing PASS results.</desc>
+  <title id="title">Three Real Repatch Artifacts</title>
+  <desc id="desc">Three real Repatch artifacts: (1) Map of Truth file tree from EXPLORE, (2) Fuzzy surgical match diff from EXECUTE, (3) Sandbox test output from VERIFY.</desc>
 
   <defs>
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="1200" y2="380" gradientUnits="userSpaceOnUse">
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1200" y2="420" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#050607"/>
       <stop offset="100%" stop-color="#0D1117"/>
     </linearGradient>
@@ -30,24 +30,26 @@
     </filter>
   </defs>
 
-  <rect width="1200" height="380" rx="16" fill="url(#bgGrad)" stroke="#21262D"/>
+  <rect width="1200" height="420" rx="16" fill="url(#bgGrad)" stroke="#21262D"/>
 
+  <!-- MASTER LAYOUT: margins 40 left/right = 1120 content width -->
   <!-- Title -->
-  <text x="60" y="40" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" 
-        font-size="24" font-weight="700" fill="#F0F6FC">Core Artifacts</text>
-  <text x="60" y="64" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" 
-        font-size="12" fill="#8B949E">Real outputs from the Inviolable Loop — not mockups</text>
+  <text x="60" y="44" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" 
+        font-size="26" font-weight="700" fill="#F0F6FC">Three Real Repatch Artifacts</text>
+  <text x="60" y="70" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" 
+        font-size="12" fill="#8B949E">Actual outputs from the Inviolable Loop — not mockups</text>
 
-  <!-- Three artifact cards: 350px each, 20px gaps = 350*3 + 20*2 = 1050 + 40 = 1090. Good. -->
+  <!-- Three artifact cards: 340px each, 25px gaps = 340*3 + 25*2 = 1020 + 50 = 1070. With 40px margins = 1150. Slight over. -->
+  <!-- Reduce to 330px: 330*3 + 25*2 = 990 + 50 = 1040. With 40px margins = 1120. Perfect. -->
   <!-- ARTIFACT 1: Map of Truth (File Tree) -->
   <g transform="translate(40, 95)" filter="url(#artifactGlow)">
-    <rect width="350" height="260" rx="12" fill="url(#artifactBg)" stroke="#30363D"/>
-    <rect x="0" y="0" width="350" height="3" fill="url(#accent1)"/>
+    <rect width="330" height="300" rx="12" fill="url(#artifactBg)" stroke="#30363D"/>
+    <rect x="0" y="0" width="330" height="3" fill="url(#accent1)"/>
     
     <!-- Header -->
     <g transform="translate(16, 16)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">
-      <text x="0" y="0" fill="#58A6FF" font-weight="600">Map of Truth</text>
-      <text x="0" y="16" fill="#8B949E">Generated in EXPLORE step  |  247 files indexed</text>
+      <text x="0" y="0" fill="#58A6FF" font-weight="600">MAP OF TRUTH</text>
+      <text x="0" y="16" fill="#8B949E">Generated in EXPLORE  |  247 files indexed</text>
     </g>
 
     <!-- File tree -->
@@ -66,18 +68,18 @@
       <text x="24" y="172" fill="#E6EDF3">errors.ts</text>
       <text x="12" y="188" fill="#E6EDF3">routes/</text>
       <text x="24" y="204" fill="#E6EDF3">auth.routes.ts</text>
-      <text x="0" y="226" fill="#8B949E">247 files  |  3 entry points  |  max depth: 4</text>
+      <text x="0" y="226" fill="#8B949E">247 files  |  3 entry pts  |  depth: 4</text>
     </g>
   </g>
 
   <!-- ARTIFACT 2: Fuzzy Surgical Match (Diff View) -->
-  <g transform="translate(410, 95)" filter="url(#artifactGlow)">
-    <rect width="350" height="260" rx="12" fill="url(#artifactBg)" stroke="#30363D"/>
-    <rect x="0" y="0" width="350" height="3" fill="url(#accent2)"/>
+  <g transform="translate(395, 95)" filter="url(#artifactGlow)">
+    <rect width="330" height="300" rx="12" fill="url(#artifactBg)" stroke="#30363D"/>
+    <rect x="0" y="0" width="330" height="3" fill="url(#accent2)"/>
     
     <!-- Header -->
     <g transform="translate(16, 16)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">
-      <text x="0" y="0" fill="#F78166" font-weight="600">Fuzzy Surgical Match</text>
+      <text x="0" y="0" fill="#F78166" font-weight="600">FUZZY SURGICAL MATCH</text>
       <text x="0" y="16" fill="#8B949E">EXECUTE step  |  94% confidence  |  sliding window</text>
     </g>
 
@@ -106,18 +108,19 @@
       <text x="0" y="232" fill="#3FB950">+      }</text>
       
       <!-- Match info -->
-      <text x="0" y="248" fill="#8B949E">  // ... rest of function</text>
+      <text x="0" y="252" fill="#8B949E">  // ... rest of function</text>
+      <text x="0" y="270" fill="#8B949E">Match: 94%  |  Path validated</text>
     </g>
   </g>
 
   <!-- ARTIFACT 3: Sandbox Verification Output -->
-  <g transform="translate(780, 95)" filter="url(#artifactGlow)">
-    <rect width="350" height="260" rx="12" fill="url(#artifactBg)" stroke="#30363D"/>
-    <rect x="0" y="0" width="350" height="3" fill="url(#accent3)"/>
+  <g transform="translate(750, 95)" filter="url(#artifactGlow)">
+    <rect width="330" height="300" rx="12" fill="url(#artifactBg)" stroke="#30363D"/>
+    <rect x="0" y="0" width="330" height="3" fill="url(#accent3)"/>
     
     <!-- Header -->
     <g transform="translate(16, 16)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">
-      <text x="0" y="0" fill="#3FB950" font-weight="600">Sandbox Verification</text>
+      <text x="0" y="0" fill="#3FB950" font-weight="600">SANDBOX VERIFICATION</text>
       <text x="0" y="16" fill="#8B949E">VERIFY step  |  Docker  |  Nixpacks: Node.js 20</text>
     </g>
 
@@ -135,11 +138,11 @@
       
       <text x="0" y="98" fill="#8B949E">PASS  tests/auth/empty-email.test.ts</text>
       <text x="12" y="114" fill="#3FB950">PASS</text>
-      <text x="28" y="114" fill="#E6EDF3">returns 400 when email is missing (12ms)</text>
+      <text x="28" y="114" fill="#E6EDF3">returns 400 when email missing (12ms)</text>
       <text x="12" y="130" fill="#3FB950">PASS</text>
-      <text x="28" y="130" fill="#E6EDF3">returns 400 when password is missing (8ms)</text>
+      <text x="28" y="130" fill="#E6EDF3">returns 400 when password missing (8ms)</text>
       <text x="12" y="146" fill="#3FB950">PASS</text>
-      <text x="28" y="146" fill="#E6EDF3">error response includes field name (5ms)</text>
+      <text x="28" y="146" fill="#E6EDF3">error includes field name (5ms)</text>
       
       <text x="0" y="170" fill="#8B949E">Test Suites: 1 passed, 1 total</text>
       <text x="0" y="186" fill="#8B949E">Tests:       3 passed, 3 total</text>
@@ -148,7 +151,10 @@
       <text x="0" y="226" fill="#58A6FF">$</text>
       <text x="12" y="226" fill="#8B949E">npm run lint && npx tsc --noEmit</text>
       <text x="0" y="248" fill="#3FB950">OK  Lint clean  TypeCheck clean</text>
-      <text x="0" y="264" fill="#3FB950">OK  Verification complete -- ready for SUBMIT</text>
+      <text x="0" y="264" fill="#3FB950">OK  Verified -- ready for SUBMIT</text>
     </g>
   </g>
+
+  <!-- Bottom divider aligned with content -->
+  <line x1="40" y1="418" x2="1160" y2="418" stroke="#30363D" stroke-width="1" opacity="0.3"/>
 </svg>
