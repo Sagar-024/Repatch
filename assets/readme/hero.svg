@@ -1,17 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg"
-     width="1200" height="440" viewBox="0 0 1200 440"
+     width="1200" height="520" viewBox="0 0 1200 520"
      role="img" aria-labelledby="title desc">
   <title id="title">Repatch — Autonomous Bug-Fixing Agent</title>
   <desc id="desc">Actual Repatch terminal session: 7-step Inviolable Loop executing a bug fix. Shows real step progression, Map of Truth indexing, fuzzy match application, sandbox verification, and PR creation.</desc>
 
   <defs>
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="1200" y2="440" gradientUnits="userSpaceOnUse">
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1200" y2="520" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#050607"/>
       <stop offset="100%" stop-color="#0D1117"/>
-    </linearGradient>
-    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="0" gradientUnits="objectBoundingBox">
-      <stop offset="0%" stop-color="#F78166"/>
-      <stop offset="100%" stop-color="#A371F7"/>
     </linearGradient>
     <linearGradient id="terminalBg" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
       <stop offset="0%" stop-color="#0C0D0E"/>
@@ -34,12 +30,12 @@
   </defs>
 
   <!-- Background -->
-  <rect width="1200" height="440" rx="20" fill="url(#bgGrad)"/>
+  <rect width="1200" height="520" rx="20" fill="url(#bgGrad)"/>
 
-  <!-- MAIN TERMINAL WINDOW -->
+  <!-- MAIN TERMINAL WINDOW - properly sized to fit all content -->
   <g transform="translate(40, 30)" filter="url(#terminalGlow)">
-    <!-- Terminal frame -->
-    <rect width="1120" height="380" rx="12" fill="url(#terminalBg)" stroke="#30363D"/>
+    <!-- Terminal frame: 1120 wide x 460 tall (was 380, now 460 for content) -->
+    <rect width="1120" height="460" rx="12" fill="url(#terminalBg)" stroke="#30363D"/>
 
     <!-- Terminal header -->
     <rect width="1120" height="44" rx="12" fill="#161B22" stroke="#30363D"/>
@@ -49,52 +45,45 @@
     <text x="560" y="30" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" 
           font-size="13" fill="#8B949E" text-anchor="middle">repatch fix github.com/owner/repo -i "Login returns 500 on empty email"</text>
 
-    <!-- Step Progress Bar -->
+    <!-- Step Progress Bar at y=64 -->
     <g transform="translate(24, 64)">
       <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">
-        <!-- Step 1: UNDERSTAND (DONE) -->
         <g class="step-indicator" transform="translate(0, 0)">
           <circle cx="6" cy="6" r="6" fill="url(#stepDoneGrad)"/>
           <text x="18" y="10" fill="#3FB950">UNDERSTAND</text>
         </g>
         <line x1="112" y1="6" x2="128" y2="6" stroke="#30363D" stroke-width="2" marker-end="url(#arrowRight)"/>
 
-        <!-- Step 2: EXPLORE (DONE) -->
         <g class="step-indicator" transform="translate(128, 0)">
           <circle cx="6" cy="6" r="6" fill="url(#stepDoneGrad)"/>
           <text x="18" y="10" fill="#3FB950">EXPLORE</text>
         </g>
         <line x1="202" y1="6" x2="218" y2="6" stroke="#30363D" stroke-width="2" marker-end="url(#arrowRight)"/>
 
-        <!-- Step 3: REPRODUCE (DONE) -->
         <g class="step-indicator" transform="translate(218, 0)">
           <circle cx="6" cy="6" r="6" fill="url(#stepDoneGrad)"/>
           <text x="18" y="10" fill="#3FB950">REPRODUCE</text>
         </g>
         <line x1="298" y1="6" x2="314" y2="6" stroke="#30363D" stroke-width="2" marker-end="url(#arrowRight)"/>
 
-        <!-- Step 4: PLAN (DONE) -->
         <g class="step-indicator" transform="translate(314, 0)">
           <circle cx="6" cy="6" r="6" fill="url(#stepDoneGrad)"/>
           <text x="18" y="10" fill="#3FB950">PLAN</text>
         </g>
         <line x1="374" y1="6" x2="390" y2="6" stroke="#30363D" stroke-width="2" marker-end="url(#arrowRight)"/>
 
-        <!-- Step 5: EXECUTE (DONE) -->
         <g class="step-indicator" transform="translate(390, 0)">
           <circle cx="6" cy="6" r="6" fill="url(#stepDoneGrad)"/>
           <text x="18" y="10" fill="#3FB950">EXECUTE</text>
         </g>
         <line x1="474" y1="6" x2="490" y2="6" stroke="#30363D" stroke-width="2" marker-end="url(#arrowRight)"/>
 
-        <!-- Step 6: VERIFY (ACTIVE) -->
         <g class="step-indicator" transform="translate(490, 0)">
           <circle cx="6" cy="6" r="6" fill="url(#stepActiveGrad)"/>
           <text x="18" y="10" fill="#F78166">VERIFY</text>
         </g>
         <line x1="550" y1="6" x2="566" y2="6" stroke="#30363D" stroke-width="2" marker-end="url(#arrowRight)"/>
 
-        <!-- Step 7: SUBMIT (PENDING) -->
         <g class="step-indicator" transform="translate(566, 0)">
           <circle cx="6" cy="6" r="6" fill="#30363D" stroke="#484F58" stroke-width="1"/>
           <text x="18" y="10" fill="#484F58">SUBMIT</text>
@@ -102,9 +91,9 @@
       </g>
     </g>
 
-    <!-- Terminal Output Content -->
+    <!-- Terminal Output Content - starts at y=112, frame ends at y=490 (30+460), so 378px available -->
     <g transform="translate(32, 112)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" line-height="1.5">
-      <!-- UNDERSTAND -->
+      <!-- UNDERSTAND (y=0-58) -->
       <g class="output-line">
         <text x="0" y="0" fill="#8B949E">$</text>
         <circle cx="16" cy="-4" r="3" fill="#58A6FF"/>
@@ -117,7 +106,7 @@
       <text x="26" y="40" fill="#8B949E">Entry point: src/middleware/auth.ts:42</text>
       <text x="26" y="58" fill="#8B949E">Error: TypeError: Cannot read property 'email' of undefined</text>
 
-      <!-- EXPLORE -->
+      <!-- EXPLORE (y=82-140) -->
       <g class="output-line" transform="translate(0, 82)">
         <text x="0" y="0" fill="#8B949E">$</text>
         <circle cx="16" cy="-4" r="3" fill="#58A6FF"/>
@@ -130,7 +119,7 @@
       <text x="26" y="122" fill="#8B949E">Relevant files: auth.ts, validate.ts, types/user.ts</text>
       <text x="26" y="140" fill="#8B949E">Call graph depth: 3 (handler -> middleware -> validate)</text>
 
-      <!-- REPRODUCE -->
+      <!-- REPRODUCE (y=164-222) -->
       <g class="output-line" transform="translate(0, 164)">
         <text x="0" y="0" fill="#8B949E">$</text>
         <circle cx="16" cy="-4" r="3" fill="#58A6FF"/>
@@ -143,7 +132,7 @@
       <text x="26" y="204" fill="#8B949E">POST /api/auth/login { } -> 500 Internal Server Error</text>
       <text x="26" y="222" fill="#8B949E">Assertion: expects 400 with validation error message</text>
 
-      <!-- PLAN -->
+      <!-- PLAN (y=246-304) -->
       <g class="output-line" transform="translate(0, 246)">
         <text x="0" y="0" fill="#8B949E">$</text>
         <circle cx="16" cy="-4" r="3" fill="#58A6FF"/>
@@ -156,7 +145,7 @@
       <text x="26" y="286" fill="#8B949E">Patch target: src/middleware/auth.ts:42-48</text>
       <text x="26" y="304" fill="#8B949E">Strategy: early return with 400 if !body.email</text>
 
-      <!-- EXECUTE -->
+      <!-- EXECUTE (y=328-386) -->
       <g class="output-line" transform="translate(0, 328)">
         <text x="0" y="0" fill="#8B949E">$</text>
         <circle cx="16" cy="-4" r="3" fill="#58A6FF"/>
@@ -169,7 +158,7 @@
       <text x="26" y="368" fill="#8B949E">Match confidence: 94% (normalized sliding window)</text>
       <text x="26" y="386" fill="#8B949E">Path validation: OK within repo boundary</text>
 
-      <!-- VERIFY (ACTIVE) -->
+      <!-- VERIFY ACTIVE (y=406-482) - fits within 378px available (112+378=490) -->
       <g class="output-line" transform="translate(0, 406)">
         <text x="0" y="0" fill="#8B949E">$</text>
         <circle cx="16" cy="-4" r="3" fill="#F78166"/>
