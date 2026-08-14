@@ -28,12 +28,6 @@
         <feMergeNode in="SourceGraphic"/>
       </feMerge>
     </filter>
-    <marker id="arrowForward" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
-      <path d="M0,0 L0,6 L9,3 Z" fill="#58A6FF"/>
-    </marker>
-    <marker id="arrowBacktrack" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
-      <path d="M0,0 L0,6 L9,3 Z" fill="#F78166"/>
-    </marker>
   </defs>
 
   <rect width="1200" height="540" rx="16" fill="url(#bgGrad)" stroke="#21262D"/>
@@ -46,9 +40,9 @@
         font-size="12" fill="#8B949E">Each step verifies before advancing. VERIFY failure triggers surgical backtrack to PLAN (routed around workflow).</text>
 
   <!-- STATE MACHINE: 7 Steps - FITTED TO 1120px CONTENT WIDTH -->
-  <!-- Card: 130px, Gap: 12px, Arrow: 12px = 130*7 + 12*12 = 910 + 144 = 1054. With 40px margins = 1134. Slight overflow. -->
-  <!-- Reduce card to 125px: 125*7 + 12*12 = 875 + 144 = 1019. With 40px margins = 1099. Good. -->
+  <!-- Card: 125px, Gap: 24px = 125*7 + 24*6 = 875 + 144 = 1019. With 50px margins = 1119. Good. -->
   <g transform="translate(50, 100)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+    <!-- Card positions (x = cumulative): 0, 149, 298, 447, 596, 745, 894 -->
     <g id="step-understand" class="step-node" transform="translate(0, 0)">
       <rect width="125" height="100" rx="10" fill="url(#stepGrad)" stroke="#30363D" filter="url(#nodeGlow)"/>
       <rect x="0" y="0" width="125" height="3" fill="#58A6FF"/>
@@ -59,9 +53,13 @@
       <text x="62.5" y="88" font-size="9" fill="#3FB950" text-anchor="middle">Output: IssueContext</text>
     </g>
 
-    <line x1="125" y1="50" x2="137" y2="50" stroke="url(#forwardGrad)" stroke-width="2" marker-end="url(#arrowForward)"/>
+    <!-- CONNECTOR 1: UNDERSTAND → EXPLORE (gap: x=125 to 149, center=137) -->
+    <g transform="translate(125, 50)">
+      <line x1="4" y1="0" x2="20" y2="0" stroke="url(#forwardGrad)" stroke-width="2.5"/>
+      <polygon points="20,0 14,-3 14,3" fill="url(#forwardGrad)"/>
+    </g>
 
-    <g id="step-explore" class="step-node" transform="translate(137, 0)">
+    <g id="step-explore" class="step-node" transform="translate(149, 0)">
       <rect width="125" height="100" rx="10" fill="url(#stepGrad)" stroke="#30363D" filter="url(#nodeGlow)"/>
       <rect x="0" y="0" width="125" height="3" fill="#58A6FF"/>
       <text x="62.5" y="20" font-size="9" font-weight="600" fill="#58A6FF" text-anchor="middle">2. EXPLORE</text>
@@ -71,9 +69,13 @@
       <text x="62.5" y="88" font-size="9" fill="#3FB950" text-anchor="middle">Output: FileSet</text>
     </g>
 
-    <line x1="262" y1="50" x2="274" y2="50" stroke="url(#forwardGrad)" stroke-width="2" marker-end="url(#arrowForward)"/>
+    <!-- CONNECTOR 2: EXPLORE → REPRODUCE (gap: x=274 to 298, center=286) -->
+    <g transform="translate(274, 50)">
+      <line x1="4" y1="0" x2="20" y2="0" stroke="url(#forwardGrad)" stroke-width="2.5"/>
+      <polygon points="20,0 14,-3 14,3" fill="url(#forwardGrad)"/>
+    </g>
 
-    <g id="step-reproduce" class="step-node" transform="translate(274, 0)">
+    <g id="step-reproduce" class="step-node" transform="translate(298, 0)">
       <rect width="125" height="100" rx="10" fill="url(#stepGrad)" stroke="#30363D" filter="url(#nodeGlow)"/>
       <rect x="0" y="0" width="125" height="3" fill="#F78166"/>
       <text x="62.5" y="20" font-size="9" font-weight="600" fill="#F78166" text-anchor="middle">3. REPRODUCE</text>
@@ -83,9 +85,13 @@
       <text x="62.5" y="88" font-size="9" fill="#3FB950" text-anchor="middle">Output: TestCase</text>
     </g>
 
-    <line x1="399" y1="50" x2="411" y2="50" stroke="url(#forwardGrad)" stroke-width="2" marker-end="url(#arrowForward)"/>
+    <!-- CONNECTOR 3: REPRODUCE → PLAN (gap: x=423 to 447, center=435) -->
+    <g transform="translate(423, 50)">
+      <line x1="4" y1="0" x2="20" y2="0" stroke="url(#forwardGrad)" stroke-width="2.5"/>
+      <polygon points="20,0 14,-3 14,3" fill="url(#forwardGrad)"/>
+    </g>
 
-    <g id="step-plan" class="step-node" transform="translate(411, 0)">
+    <g id="step-plan" class="step-node" transform="translate(447, 0)">
       <rect width="125" height="100" rx="10" fill="url(#stepGrad)" stroke="#30363D" filter="url(#nodeGlow)"/>
       <rect x="0" y="0" width="125" height="3" fill="#A371F7"/>
       <text x="62.5" y="20" font-size="9" font-weight="600" fill="#A371F7" text-anchor="middle">4. PLAN</text>
@@ -95,9 +101,13 @@
       <text x="62.5" y="88" font-size="9" fill="#3FB950" text-anchor="middle">Output: FixPlan</text>
     </g>
 
-    <line x1="536" y1="50" x2="548" y2="50" stroke="url(#forwardGrad)" stroke-width="2" marker-end="url(#arrowForward)"/>
+    <!-- CONNECTOR 4: PLAN → EXECUTE (gap: x=572 to 596, center=584) -->
+    <g transform="translate(572, 50)">
+      <line x1="4" y1="0" x2="20" y2="0" stroke="url(#forwardGrad)" stroke-width="2.5"/>
+      <polygon points="20,0 14,-3 14,3" fill="url(#forwardGrad)"/>
+    </g>
 
-    <g id="step-execute" class="step-node" transform="translate(548, 0)">
+    <g id="step-execute" class="step-node" transform="translate(596, 0)">
       <rect width="125" height="100" rx="10" fill="url(#stepGrad)" stroke="#30363D" filter="url(#nodeGlow)"/>
       <rect x="0" y="0" width="125" height="3" fill="#D29922"/>
       <text x="62.5" y="20" font-size="9" font-weight="600" fill="#D29922" text-anchor="middle">5. EXECUTE</text>
@@ -107,9 +117,13 @@
       <text x="62.5" y="88" font-size="9" fill="#3FB950" text-anchor="middle">Output: Patch</text>
     </g>
 
-    <line x1="673" y1="50" x2="685" y2="50" stroke="url(#forwardGrad)" stroke-width="2" marker-end="url(#arrowForward)"/>
+    <!-- CONNECTOR 5: EXECUTE → VERIFY (gap: x=721 to 745, center=733) -->
+    <g transform="translate(721, 50)">
+      <line x1="4" y1="0" x2="20" y2="0" stroke="url(#forwardGrad)" stroke-width="2.5"/>
+      <polygon points="20,0 14,-3 14,3" fill="url(#forwardGrad)"/>
+    </g>
 
-    <g id="step-verify" class="step-node" transform="translate(685, 0)">
+    <g id="step-verify" class="step-node" transform="translate(745, 0)">
       <rect width="125" height="100" rx="10" fill="url(#stepGrad)" stroke="#30363D" filter="url(#nodeGlow)"/>
       <rect x="0" y="0" width="125" height="3" fill="#3FB950"/>
       <text x="62.5" y="20" font-size="9" font-weight="600" fill="#3FB950" text-anchor="middle">6. VERIFY</text>
@@ -119,9 +133,13 @@
       <text x="62.5" y="88" font-size="9" fill="#3FB950" text-anchor="middle">Output: Verified</text>
     </g>
 
-    <line x1="810" y1="50" x2="822" y2="50" stroke="url(#forwardGrad)" stroke-width="2" marker-end="url(#arrowForward)"/>
+    <!-- CONNECTOR 6: VERIFY → SUBMIT (gap: x=870 to 894, center=882) -->
+    <g transform="translate(870, 50)">
+      <line x1="4" y1="0" x2="20" y2="0" stroke="url(#forwardGrad)" stroke-width="2.5"/>
+      <polygon points="20,0 14,-3 14,3" fill="url(#forwardGrad)"/>
+    </g>
 
-    <g id="step-submit" class="step-node" transform="translate(822, 0)">
+    <g id="step-submit" class="step-node" transform="translate(894, 0)">
       <rect width="125" height="100" rx="10" fill="url(#stepGrad)" stroke="#30363D" filter="url(#nodeGlow)"/>
       <rect x="0" y="0" width="125" height="3" fill="#F0F6FC"/>
       <text x="62.5" y="20" font-size="9" font-weight="600" fill="#F0F6FC" text-anchor="middle">7. SUBMIT</text>
@@ -132,14 +150,16 @@
     </g>
 
     <!-- BACKTRACK CONNECTOR: VERIFY -> PLAN (routed ABOVE workflow, not through it) -->
-    <!-- VERIFY card center-x: 685 + 62.5 = 747.5 -->
-    <!-- PLAN card center-x: 411 + 62.5 = 473.5 -->
+    <!-- VERIFY card center-x: 745 + 62.5 = 807.5 -->
+    <!-- PLAN card center-x: 447 + 62.5 = 509.5 -->
     <!-- Route: up from VERIFY, across above cards, down to PLAN -->
-    <path d="M 747.5 100 L 747.5 20 L 473.5 20 L 473.5 100" 
+    <path d="M 807.5 100 L 807.5 20 L 509.5 20 L 509.5 100" 
           stroke="url(#backtrackGrad)" stroke-width="2" fill="none" 
-          stroke-dasharray="6,4" marker-end="url(#arrowBacktrack)" opacity="0.85"/>
-    <text x="610.5" y="12" font-size="9" fill="#F78166" text-anchor="middle" font-weight="600">backtrack on failure</text>
-    <text x="610.5" y="22" font-size="8" fill="#8B949E" text-anchor="middle">VERIFY -> PLAN (surgical retry)</text>
+          stroke-dasharray="6,4" opacity="0.85"/>
+    <!-- Arrowhead for backtrack -->
+    <polygon points="509.5,100 503.5,94 515.5,94" fill="url(#backtrackGrad)"/>
+    <text x="658.5" y="12" font-size="9" fill="#F78166" text-anchor="middle" font-weight="600">backtrack on failure</text>
+    <text x="658.5" y="22" font-size="8" fill="#8B949E" text-anchor="middle">VERIFY → PLAN (surgical retry)</text>
   </g>
 
   <!-- THREE ARCHITECTURAL LAYERS - FITTED TO 1120px CONTENT WIDTH -->
